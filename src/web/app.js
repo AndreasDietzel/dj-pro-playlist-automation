@@ -177,7 +177,17 @@ async function runSort() {
     });
 
     const payload = await res.json();
-    if (!res.ok) throw new Error(payload.error || "Sortierung fehlgeschlagen");
+
+    if (!res.ok) {
+      if (payload.djayRunning) {
+        stopAppCheckbox.checked = true;
+        startAppCheckbox.checked = true;
+        setResult(`⚠️ ${payload.error}\n\n→ „djay stoppen & neustarten" wurde automatisch aktiviert. Bitte nochmals sortieren.`);
+      } else {
+        throw new Error(payload.error || "Sortierung fehlgeschlagen");
+      }
+      return;
+    }
 
     if (payload.before && payload.after) {
       renderTrackList(payload.before, payload.after);

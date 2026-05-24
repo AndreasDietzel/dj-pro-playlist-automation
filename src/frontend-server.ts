@@ -111,6 +111,15 @@ async function handleSortPlaylist(req: IncomingMessage, res: ServerResponse): Pr
 
   if (!dryRun && improved) {
     const wasRunning = await isAppRunning(processName);
+
+    if (wasRunning && !stopBefore) {
+      sendJson(res, 409, {
+        error: `${appName} läuft noch. Bitte ${appName} zuerst beenden oder die Option „${appName} stoppen & neustarten" aktivieren, damit die Sortierung nicht überschrieben wird.`,
+        djayRunning: true,
+      });
+      return;
+    }
+
     if (stopBefore && wasRunning) {
       await stopApp(appName, processName);
     }
