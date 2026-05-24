@@ -51,17 +51,21 @@ function startDjayWait(retryFn) {
   djayRetryFn = retryFn;
   if (djayPollTimer) clearInterval(djayPollTimer);
   djayWaitBanner.hidden = false;
-  djayWaitMsg.textContent = "djay Pro läuft noch — bitte manuell beenden. Speicherung startet automatisch …";
+  djayWaitMsg.textContent = retryFn
+    ? "djay Pro läuft noch — bitte manuell beenden. Speicherung startet automatisch …"
+    : "djay Pro läuft gerade — zum Sortieren und Speichern bitte beenden.";
   djayPollTimer = setInterval(async () => {
     try {
       const res = await fetch("/api/app-status");
       const { running } = await res.json();
       if (!running) {
         stopDjayWait();
-        djayWaitBanner.hidden = false;
-        djayWaitMsg.textContent = "djay Pro beendet — speichere jetzt …";
-        await djayRetryFn();
-        djayWaitBanner.hidden = true;
+        if (djayRetryFn) {
+          djayWaitBanner.hidden = false;
+          djayWaitMsg.textContent = "djay Pro beendet — speichere jetzt …";
+          await djayRetryFn();
+          djayWaitBanner.hidden = true;
+        }
       }
     } catch { /* Netzwerkfehler, nächstes Intervall */ }
   }, 2000);
@@ -285,6 +289,15 @@ async function saveManualOrder() {
   }
 }
 
+async function checkDjayStatus() {
+  if (djayPollTimer) return; // bereits am Pollen
+  try {
+    const res = await fetch("/api/app-status");
+    const { running } = await res.json();
+    if (running) startDjayWait(null);
+  } catch { /* ignorieren */ }
+}
+
 async function loadTracks() {
   const dbPath = dbPathInput.value.trim();
   const sel = currentSelection();
@@ -297,6 +310,7 @@ async function loadTracks() {
     const payload = await res.json();
     if (!res.ok) throw new Error(payload.error);
     renderTrackList(payload.tracks);
+    await checkDjayStatus();
   } catch {
     tracksPanel.hidden = true;
   }
