@@ -135,13 +135,19 @@ function moveTrack(list: Track[], from: number, to: number): Track[] {
   return copy;
 }
 
-function bestLocalMove(list: Track[], index: number, windowSize: number): { next: Track[]; improvement: number } {
+function bestLocalMove(
+  list: Track[],
+  index: number,
+  windowSize: number,
+  protectedFirst = false,
+  protectedLast = false
+): { next: Track[]; improvement: number } {
   const currentPenalty = totalPenalty(list);
   let bestList = list;
   let bestImprovement = 0;
 
-  const min = Math.max(0, index - windowSize);
-  const max = Math.min(list.length - 1, index + windowSize);
+  const min = Math.max(protectedFirst ? 1 : 0, index - windowSize);
+  const max = Math.min(protectedLast ? list.length - 2 : list.length - 1, index + windowSize);
 
   for (let target = min; target <= max; target += 1) {
     if (target === index) {
@@ -184,6 +190,11 @@ export function optimizePlaylistOrder(
   const windowSize = Math.max(1, options.windowSize ?? 8);
   const minImprovement = Math.max(0.0001, options.minImprovement ?? 0.05);
 
+  // Pin first and last track as immovable bridges
+  const pinFirstId = tracks.length > 0 ? tracks[0].id : null;
+  const pinLastId = tracks.length > 1 ? tracks[tracks.length - 1].id : null;
+  const protectBoundaries = tracks.length > 2;
+
   let current = [...tracks];
   const moves: Array<{ trackId: string; from: number; to: number; gain: number }> = [];
 
@@ -195,8 +206,11 @@ export function optimizePlaylistOrder(
       if (!canMoveTrack(track)) {
         continue;
       }
+      if (track.id === pinFirstId || track.id === pinLastId) {
+        continue;
+      }
 
-      const { next, improvement } = bestLocalMove(current, i, windowSize);
+      const { next, improvement } = bestLocalMove(current, i, windowSize, protectBoundaries, protectBoundaries);
       if (improvement < minImprovement) {
         continue;
       }
