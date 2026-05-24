@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DJ Pro Playlist Automation</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d0d1a' stroke='%23ff2d78' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff2d78' stroke-width='0.8' opacity='0.5'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%2300f0ff' stroke-width='0.8' opacity='0.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ff2d78'/%3E%3Ccircle cx='16' cy='16' r='0.8' fill='%230d0d1a'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -46,10 +47,18 @@
         </div>
       </section>
 
-      <section class="panel result-panel">
-        <h2>Ergebnis</h2>
-        <pre id="result">Noch keine Aktion ausgeführt.</pre>
+      <section class="panel tracks-panel" id="tracksPanel" hidden>
+        <div class="tracks-header">
+          <h2 id="tracksTitle">3. Trackliste</h2>
+          <div id="tracksMeta"></div>
+        </div>
+        <div id="trackList" class="track-list"></div>
       </section>
+
+      <details class="panel result-panel" id="resultDetails">
+        <summary><h2>Ergebnis</h2></summary>
+        <pre id="result">Noch keine Aktion ausgeführt.</pre>
+      </details>
     </main>
 
     <script src="/app.js" type="module"></script>

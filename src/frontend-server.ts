@@ -69,6 +69,22 @@ async function handleListPlaylists(url: URL, res: ServerResponse): Promise<void>
   sendJson(res, 200, { playlists });
 }
 
+async function handleListTracks(url: URL, res: ServerResponse): Promise<void> {
+  const dbPath = url.searchParams.get("dbPath") ?? "";
+  const playlistUuid = url.searchParams.get("playlistUuid") ?? "";
+  if (!dbPath || !playlistUuid) {
+    sendJson(res, 400, { error: "dbPath and playlistUuid are required" });
+    return;
+  }
+  try {
+    const resolved = validatePathInput(dbPath, "dbPath");
+    const tracks = exportPlaylistFromDjay(resolved, playlistUuid);
+    sendJson(res, 200, { tracks });
+  } catch (error) {
+    sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+  }
+}
+
 async function handleSortPlaylist(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const payload = await readJsonBody<SortRequest>(req);
   if (!payload.dbPath || !payload.playlistUuid) {
@@ -125,6 +141,8 @@ async function handleSortPlaylist(req: IncomingMessage, res: ServerResponse): Pr
       ? "Order applied to database."
       : "No write needed because no improvement was found.",
     dbPath: redactPersonalPath(dbPath),
+    before: tracks,
+    after: optimized.playlist,
   });
 }
 
@@ -155,6 +173,11 @@ const server = createServer(async (req, res) => {
 
     if (method === "GET" && url.pathname === "/api/playlists") {
       await handleListPlaylists(url, res);
+      return;
+    }
+
+    if (method === "GET" && url.pathname === "/api/tracks") {
+      await handleListTracks(url, res);
       return;
     }
 

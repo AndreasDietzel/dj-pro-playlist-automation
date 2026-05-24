@@ -28,11 +28,12 @@ function dedupeStrings(values: string[]): string[] {
 }
 
 function parseTitleMeta(blob: Buffer): TitleMeta {
-  const values = dedupeStrings(extractStrings(blob));
-  const filtered = values.filter((v) => v !== "ADCMediaItemTitleID");
+  const values = extractStrings(blob);
+  const titleIdx = values.indexOf("title");
+  const artistIdx = values.indexOf("artist");
   return {
-    title: filtered[0] ?? "Unknown",
-    artist: filtered[1],
+    title: titleIdx > 0 ? values[titleIdx - 1] : "Unknown",
+    artist: artistIdx > 0 ? values[artistIdx - 1] : undefined,
   };
 }
 
