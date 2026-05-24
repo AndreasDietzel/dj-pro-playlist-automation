@@ -146,6 +146,25 @@ function currentSelection() {
 function renderTrackList(tracks, afterTracks) {
   tracksPanel.hidden = false;
 
+  // ── Duplikate entfernen (nach ID, dann nach Titel+Artist) ───────────────────
+  let dedupedTracks = tracks;
+  let removedCount = 0;
+  if (tracks && tracks.length > 0) {
+    const seenIds = new Set();
+    const seenTitleArtist = new Set();
+    dedupedTracks = tracks.filter(t => {
+      if (seenIds.has(t.id)) return false;
+      seenIds.add(t.id);
+      // Zweite Prüfung: gleicher Titel + gleicher Artist → Duplikat
+      const key = `${(t.title ?? "").toLowerCase().trim()}|||${(t.artist ?? "").toLowerCase().trim()}`;
+      if (key !== "|||" && seenTitleArtist.has(key)) return false;
+      seenTitleArtist.add(key);
+      return true;
+    });
+    removedCount = tracks.length - dedupedTracks.length;
+  }
+  tracks = dedupedTracks;
+
   if (!tracks || tracks.length === 0) {
     tracksTitle.textContent = "3. Trackliste";
     tracksMeta.innerHTML = `<span class="meta-badge warn">Playlist leer</span>`;
@@ -172,7 +191,10 @@ function renderTrackList(tracks, afterTracks) {
       : `<span class="meta-badge ok">Bereits optimal</span>`;
     tracksTitle.textContent = "3. Trackliste — Nach Sortierung";
   } else {
-    tracksMeta.innerHTML = `<span class="meta-badge">${tracks.length} Tracks</span>`;
+    const dupBadge = removedCount > 0
+      ? `<span class="meta-badge warn">${removedCount} Doppler entfernt</span>`
+      : "";
+    tracksMeta.innerHTML = `<span class="meta-badge">${tracks.length} Tracks</span>${dupBadge}`;
     tracksTitle.textContent = "3. Trackliste";
   }
 
