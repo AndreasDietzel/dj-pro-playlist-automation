@@ -26,10 +26,19 @@ function currentSelection() {
 }
 
 function renderTrackList(tracks, afterTracks) {
+  tracksPanel.hidden = false;
+
   if (!tracks || tracks.length === 0) {
-    tracksPanel.hidden = true;
+    tracksTitle.textContent = "3. Trackliste";
+    tracksMeta.innerHTML = `<span class="meta-badge warn">Playlist leer</span>`;
+    trackListEl.innerHTML = `<p class="empty-hint">Diese Playlist enthält noch keine Tracks in djay.</p>`;
+    sortBtn.disabled = true;
+    sortBtn.title = "Playlist ist leer";
     return;
   }
+
+  sortBtn.disabled = false;
+  sortBtn.title = "";
 
   tracksPanel.hidden = false;
   const displayList = afterTracks ?? tracks;
@@ -102,6 +111,8 @@ async function loadTracks() {
   const sel = currentSelection();
   if (!dbPath || !sel) return;
 
+  sortBtn.disabled = false;
+  sortBtn.title = "";
   try {
     const res = await fetch(`/api/tracks?dbPath=${encodeURIComponent(dbPath)}&playlistUuid=${encodeURIComponent(sel.uuid)}`);
     const payload = await res.json();

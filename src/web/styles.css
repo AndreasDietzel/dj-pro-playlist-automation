@@ -239,6 +239,27 @@ button:hover {
   border-color: rgba(0, 194, 168, 0.3);
 }
 
+.meta-badge.warn {
+  background: rgba(255, 100, 100, 0.15);
+  color: var(--danger);
+  border-color: rgba(255, 100, 100, 0.3);
+}
+
+.empty-hint {
+  margin: 0.5rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+  padding: 0.6rem 0.4rem;
+}
+
+button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+
 .track-list {
   display: flex;
   flex-direction: column;
