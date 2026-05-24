@@ -7,6 +7,7 @@ const startAppCheckbox = document.getElementById("startApp");
 const sortBtn = document.getElementById("sortBtn");
 const saveManualBtn = document.getElementById("saveManualBtn");
 const tracksFooter = document.getElementById("tracksFooter");
+const trackAnalysisEl = document.getElementById("trackAnalysis");
 const resultPre = document.getElementById("result");
 const resultDetails = document.getElementById("resultDetails");
 const tracksPanel = document.getElementById("tracksPanel");
@@ -36,6 +37,56 @@ const CAMELOT_KEYS = {
 function camelotToKey(camelot) {
   if (!camelot) return "";
   return CAMELOT_KEYS[camelot.toUpperCase()] ?? "";
+}
+
+// ── Transition-Analyse ────────────────────────────────────────────────────────
+const HARD_TRANSITION_THRESHOLD = 7.0; // Penalty-Score ab dem eine Transition als schwierig gilt
+
+function camelotDistanceJS(a, b) {
+  if (!a || !b) return 4;
+  const ca = a.trim().toUpperCase();
+  const cb = b.trim().toUpperCase();
+  const aNum = parseInt(ca.slice(0, -1), 10);
+  const bNum = parseInt(cb.slice(0, -1), 10);
+  const aKey = ca.slice(-1);
+  const bKey = cb.slice(-1);
+  if (isNaN(aNum) || isNaN(bNum)) return 4;
+  const circular = Math.min(Math.abs(aNum - bNum), 12 - Math.abs(aNum - bNum));
+  if (aNum === bNum && aKey === bKey) return 0;
+  if (circular === 1 && aKey === bKey) return 1;
+  if (aNum === bNum && aKey !== bKey) return 1;
+  if (circular === 1 && aKey !== bKey) return 2;
+  return circular + (aKey === bKey ? 0 : 1) + 1;
+}
+
+function transitionPenalty(a, b) {
+  if (!a || !b || !a.camelot || !b.camelot || !a.bpm || !b.bpm) return null;
+  const keyPenalty = camelotDistanceJS(a.camelot, b.camelot) * 2;
+  const bpmPenalty = Math.min(Math.abs(a.bpm - b.bpm) * 0.25, 8);
+  return keyPenalty + bpmPenalty;
+}
+
+function isUnanalyzed(track) {
+  return !track.camelot || !track.bpm || track.bpm === 0;
+}
+
+// Findet Camelot-Keys, die als Brücke zwischen zwei Keys dienen können
+function bridgeKeys(camelotA, camelotB, count = 5) {
+  if (!camelotA || !camelotB) return [];
+  const cA = camelotA.toUpperCase();
+  const cB = camelotB.toUpperCase();
+  const candidates = [];
+  for (let num = 1; num <= 12; num++) {
+    for (const letter of ['A', 'B']) {
+      const k = `${num}${letter}`;
+      if (k === cA || k === cB) continue; // nicht die Tracks selbst empfehlen
+      const dA = camelotDistanceJS(cA, k);
+      const dB = camelotDistanceJS(cB, k);
+      candidates.push({ key: k, maxDist: Math.max(dA, dB), totalDist: dA + dB });
+    }
+  }
+  candidates.sort((a, b) => a.totalDist - b.totalDist || a.maxDist - b.maxDist);
+  return candidates.slice(0, count);
 }
 
 // tracks currently displayed (for manual reorder)
@@ -130,14 +181,34 @@ function renderTrackList(tracks, afterTracks) {
   currentTracks = displayList.map(t => ({ id: t.id }));
 
   trackListEl.innerHTML = "";
+  trackAnalysisEl.hidden = true;
+  trackAnalysisEl.innerHTML = "";
+
+  // Vorberechnen: Penalty für jede Transition i→i+1
+  const penalties = displayList.map((track, i) => {
+    if (i === displayList.length - 1) return null;
+    return transitionPenalty(track, displayList[i + 1]);
+  });
+
+  const hardTransitions = []; // { index, fromTrack, toTrack, penalty }
+
   for (let i = 0; i < displayList.length; i++) {
     const track = displayList[i];
     const origIdx = beforePos ? beforePos.get(track.id) : null;
     const delta = (origIdx !== null && origIdx !== undefined) ? origIdx - i : 0;
     const moved = delta !== 0;
+    const unanalyzed = isUnanalyzed(track);
+    const penalty = penalties[i];
+    const hardNext = !unanalyzed && penalty !== null && penalty >= HARD_TRANSITION_THRESHOLD;
+
+    if (hardNext) hardTransitions.push({ index: i, fromTrack: track, toTrack: displayList[i + 1], penalty });
 
     const item = document.createElement("div");
-    item.className = "track-item" + (moved ? " moved" : "");
+    let cls = "track-item";
+    if (moved) cls += " moved";
+    if (unanalyzed) cls += " unanalyzed";
+    else if (hardNext) cls += " hard-next";
+    item.className = cls;
     item.draggable = true;
     item.dataset.id = track.id;
 
@@ -157,7 +228,7 @@ function renderTrackList(tracks, afterTracks) {
 
     const bpmEl = document.createElement("span");
     bpmEl.className = "track-bpm";
-    bpmEl.textContent = track.bpm ? `${track.bpm} BPM` : "";
+    bpmEl.textContent = track.bpm ? `${track.bpm} BPM` : "– BPM";
 
     const keyEl = document.createElement("span");
     keyEl.className = "track-key";
@@ -172,7 +243,7 @@ function renderTrackList(tracks, afterTracks) {
       keyEl.appendChild(keyName);
       keyEl.appendChild(keyCam);
     } else {
-      keyEl.textContent = track.camelot ?? "";
+      keyEl.textContent = "–";
     }
 
     item.appendChild(handle);
@@ -230,9 +301,82 @@ function renderTrackList(tracks, afterTracks) {
     });
 
     trackListEl.appendChild(item);
+
+    // Übergangs-Gap nach diesem Track (falls hard transition i→i+1)
+    if (hardNext) {
+      trackListEl.appendChild(makeTransitionGap(track, displayList[i + 1], penalty));
+    }
+  }
+
+  // ── Legende & Brücken-Panel ──────────────────────────────────────────────
+  const hasUnanalyzed = displayList.some(isUnanalyzed);
+  if (hasUnanalyzed || hardTransitions.length > 0) {
+    trackAnalysisEl.hidden = false;
+    // Legende
+    const legend = document.createElement("div");
+    legend.className = "track-legend";
+    legend.innerHTML = [
+      "<span class='legend-title'>Legende:</span>",
+      hasUnanalyzed ? "<span class='legend-item'><span class='legend-dot dot-red'></span>Nicht analysiert — kein BPM/Tonart in djay hinterlegt</span>" : "",
+      hardTransitions.length > 0 ? "<span class='legend-item'><span class='legend-dot dot-yellow'></span>Schwieriger Übergang — ⚠ zeigt Brückenempfehlung</span>" : "",
+    ].filter(Boolean).join("");
+    trackAnalysisEl.appendChild(legend);
+
+    // Brücken-Empfehlungen
+    if (hardTransitions.length > 0) {
+      const bridgeSection = document.createElement("div");
+      bridgeSection.className = "bridge-section";
+      const heading = document.createElement("div");
+      heading.className = "bridge-heading";
+      heading.textContent = `${hardTransitions.length} schwierige Übergänge — Brückentrack-Empfehlungen`;
+      bridgeSection.appendChild(heading);
+
+      for (const ht of hardTransitions) {
+        const a = ht.fromTrack;
+        const b = ht.toTrack;
+        const bridges = bridgeKeys(a.camelot, b.camelot, 5);
+        const bpmMin = Math.min(a.bpm || 0, b.bpm || 0);
+        const bpmMax = Math.max(a.bpm || 0, b.bpm || 0);
+        const bridgeKeyLabels = bridges.map(bk => {
+          const name = camelotToKey(bk.key);
+          return name ? `<span class="bridge-key">${name}</span>` : `<span class="bridge-key">${bk.key}</span>`;
+        }).join("");
+
+        const card = document.createElement("div");
+        card.className = "bridge-card";
+        card.innerHTML = `
+          <div class="bridge-card-tracks">
+            <span class="bridge-from">${a.title ?? "?"}</span>
+            <span class="bridge-arrow">→</span>
+            <span class="bridge-to">${b.title ?? "?"}</span>
+            <span class="bridge-penalty">Penalty ${Math.round(ht.penalty * 10) / 10}</span>
+          </div>
+          <div class="bridge-card-hint">
+            <span class="bridge-bpm">~${bpmMin}–${bpmMax} BPM</span>
+            <span class="bridge-sep">•</span>
+            <span class="bridge-keys-label">Ideal:</span>
+            ${bridgeKeyLabels}
+          </div>
+        `;
+        bridgeSection.appendChild(card);
+      }
+      trackAnalysisEl.appendChild(bridgeSection);
+    }
   }
 
   tracksFooter.hidden = false;
+}
+
+function makeTransitionGap(fromTrack, toTrack, penalty) {
+  const gap = document.createElement("div");
+  gap.className = "transition-gap";
+  const bridges = bridgeKeys(fromTrack.camelot, toTrack.camelot, 4);
+  const bpmA = fromTrack.bpm || 0;
+  const bpmB = toTrack.bpm || 0;
+  const bpmHint = bpmA && bpmB ? `~${Math.min(bpmA, bpmB)}–${Math.max(bpmA, bpmB)} BPM` : "";
+  const keyHint = bridges.map(bk => camelotToKey(bk.key) || bk.key).join(" · ");
+  gap.innerHTML = `<span class="gap-icon">⚠</span><span class="gap-label">Schwieriger Übergang</span>${bpmHint || keyHint ? `<span class="gap-hint">${[bpmHint, keyHint].filter(Boolean).join("  ·  ")}</span>` : ""}`;
+  return gap;
 }
 
 function afterDropRenumber() {

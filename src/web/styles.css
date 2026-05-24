@@ -500,3 +500,160 @@ details.panel pre {
   max-height: 360px;
 }
 
+/* ── Transition-Analyse ─────────────────────────────────────────────────────── */
+
+/* Roter Track: kein BPM / kein Key in djay hinterlegt */
+.track-item.unanalyzed {
+  background: rgba(255, 55, 55, 0.09);
+  border-left: 2px solid rgba(255, 80, 80, 0.45);
+}
+.track-item.unanalyzed .track-bpm,
+.track-item.unanalyzed .track-key {
+  opacity: 0.45;
+}
+
+/* Gelber Track: schwieriger Übergang zum nächsten Track */
+.track-item.hard-next {
+  background: rgba(255, 195, 0, 0.08);
+  border-left: 2px solid rgba(255, 195, 0, 0.40);
+}
+
+/* Gap-Indikator zwischen zwei Tracks mit schwerem Übergang */
+.transition-gap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.22rem 0.7rem;
+  margin: 0;
+  background: rgba(255, 175, 0, 0.07);
+  border-top: 1px dashed rgba(255, 175, 0, 0.25);
+  border-bottom: 1px dashed rgba(255, 175, 0, 0.25);
+  font-size: 0.69rem;
+  color: rgba(255, 195, 0, 0.8);
+  line-height: 1.8;
+}
+.gap-icon {
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+.gap-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gap-hint {
+  color: var(--muted);
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Analyse-Panel: Legende + Brückenempfehlungen */
+#trackAnalysis {
+  padding: 0;
+  border-top: 1px solid var(--line);
+  margin-top: 0.25rem;
+}
+
+.track-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.legend-title {
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0.55;
+  margin-right: 0.15rem;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.legend-dot.dot-red    { background: rgba(255, 80, 80, 0.75); }
+.legend-dot.dot-yellow { background: rgba(255, 195, 0, 0.8); }
+
+/* Brücken-Empfehlungen */
+.bridge-section {
+  padding: 0.25rem 0.6rem 0.65rem;
+}
+.bridge-heading {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0.5;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0 0.35rem;
+}
+.bridge-card {
+  background: rgba(255, 175, 0, 0.06);
+  border: 1px solid rgba(255, 175, 0, 0.18);
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.72rem;
+}
+.bridge-card-tracks {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+  flex-wrap: wrap;
+}
+.bridge-from,
+.bridge-to {
+  color: var(--ink);
+  opacity: 0.8;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 38%;
+}
+.bridge-arrow {
+  color: rgba(255, 175, 0, 0.6);
+  flex-shrink: 0;
+}
+.bridge-penalty {
+  margin-left: auto;
+  font-size: 0.65rem;
+  color: var(--muted);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.bridge-card-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  color: var(--muted);
+}
+.bridge-bpm {
+  font-weight: 600;
+  color: rgba(255, 195, 0, 0.75);
+  white-space: nowrap;
+}
+.bridge-sep { opacity: 0.4; }
+.bridge-keys-label { opacity: 0.6; }
+.bridge-key {
+  background: rgba(255, 195, 0, 0.12);
+  border: 1px solid rgba(255, 195, 0, 0.25);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  color: rgba(255, 210, 60, 0.9);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
