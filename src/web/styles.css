@@ -361,8 +361,28 @@ button:disabled {
 }
 
 .track-key {
-  min-width: 2.4rem;
+  min-width: 5rem;
   text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.track-key-name {
+  font-size: 0.82rem;
+  color: var(--ink);
+  font-weight: 600;
+  opacity: 0.9;
+  line-height: 1.2;
+}
+
+.track-key-cam {
+  font-size: 0.66rem;
+  color: var(--muted);
+  opacity: 0.6;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-move {

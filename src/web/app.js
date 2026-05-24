@@ -17,6 +17,27 @@ const djayWaitBanner = document.getElementById("djayWaitBanner");
 const djayWaitMsg = document.getElementById("djayWaitMsg");
 const djayWaitCancel = document.getElementById("djayWaitCancel");
 
+// Camelot wheel → musical key (standard notation)
+const CAMELOT_KEYS = {
+  "1A": "Am",  "1B": "C",
+  "2A": "Em",  "2B": "G",
+  "3A": "Bm",  "3B": "D",
+  "4A": "F#m", "4B": "A",
+  "5A": "C#m", "5B": "E",
+  "6A": "G#m", "6B": "B",
+  "7A": "Ebm", "7B": "F#",
+  "8A": "Bbm", "8B": "Db",
+  "9A": "Fm",  "9B": "Ab",
+  "10A": "Cm", "10B": "Eb",
+  "11A": "Gm", "11B": "Bb",
+  "12A": "Dm", "12B": "F",
+};
+
+function camelotToKey(camelot) {
+  if (!camelot) return "";
+  return CAMELOT_KEYS[camelot.toUpperCase()] ?? "";
+}
+
 // tracks currently displayed (for manual reorder)
 let currentTracks = [];
 let manuallyReordered = false;
@@ -136,7 +157,19 @@ function renderTrackList(tracks, afterTracks) {
 
     const keyEl = document.createElement("span");
     keyEl.className = "track-key";
-    keyEl.textContent = track.camelot ?? "";
+    const musicalKey = camelotToKey(track.camelot);
+    if (musicalKey && track.camelot) {
+      const keyName = document.createElement("span");
+      keyName.className = "track-key-name";
+      keyName.textContent = musicalKey;
+      const keyCam = document.createElement("span");
+      keyCam.className = "track-key-cam";
+      keyCam.textContent = track.camelot.toUpperCase();
+      keyEl.appendChild(keyName);
+      keyEl.appendChild(keyCam);
+    } else {
+      keyEl.textContent = track.camelot ?? "";
+    }
 
     item.appendChild(handle);
     item.appendChild(num);

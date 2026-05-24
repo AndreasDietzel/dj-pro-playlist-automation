@@ -7,7 +7,8 @@ function transitionScore(left: Track | undefined, right: Track | undefined): num
   }
 
   const keyPenalty = camelotDistance(left.camelot, right.camelot) * 2;
-  const bpmPenalty = Math.abs(left.bpm - right.bpm) * 0.15;
+  // 8 BPM ≈ 1 Camelot-Schritt; Cap bei 8 verhindert dass riesige BPM-Sprünge Key-Kompatibilität komplett überstimmen
+  const bpmPenalty = Math.min(Math.abs(left.bpm - right.bpm) * 0.25, 8);
   const energyPenalty = left.energy !== undefined && right.energy !== undefined
     ? Math.abs(left.energy - right.energy) * 0.75
     : 0;
