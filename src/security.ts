@@ -11,7 +11,16 @@ export function redactPersonalPath(value: string): string {
 }
 
 export function validatePathInput(value: string, label: string): string {
-  const resolved = resolve(value);
+  const home = process.env.HOME ?? "";
+  let normalized = value;
+
+  if (value === "~") {
+    normalized = home || value;
+  } else if (value.startsWith("~/") && home) {
+    normalized = `${home}/${value.slice(2)}`;
+  }
+
+  const resolved = resolve(normalized);
 
   // Basic hardening against control chars and shell-injection style payloads.
   if (/\0|\r|\n/.test(value)) {
