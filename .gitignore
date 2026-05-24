@@ -1,0 +1,25 @@
+node_modules/
+build/
+*.log
+.DS_Store
+coverage/
+
+# Local runtime data and exports (can contain personal information)
+data/
+reports/
+exports/
+
+# Local database snapshots
+*.db
+*.db-shm
+*.db-wal
+
+# Env and secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# macOS app and privacy artifacts
+*.plist

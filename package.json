@@ -1,0 +1,33 @@
+{
+  "name": "dj-pro-playlist-automation",
+  "version": "0.1.0",
+  "description": "DJ Pro Playlist Automation with incremental sorting and 3-level backup restore",
+  "main": "build/cli.js",
+  "bin": {
+    "djpro-auto": "./build/cli.js",
+    "djpro-privacy-check": "./build/privacy-check.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json",
+    "start": "node build/cli.js",
+    "dev": "tsx src/cli.ts",
+    "test:watch": "vitest",
+    "privacy-check": "node build/privacy-check.js",
+    "prepare": "npm run build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^25.9.1",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.7"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.10.0"
+  }
+}
