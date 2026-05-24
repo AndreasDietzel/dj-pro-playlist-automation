@@ -359,6 +359,9 @@ async function runSort() {
     dryRun: dryRunCheckbox.checked,
     stopApp: stopAppCheckbox.checked,
     startApp: startAppCheckbox.checked,
+    // Always send current displayed order so the optimizer starts from it
+    // (preserves manual drag-and-drop positioning, especially first/last tracks)
+    trackIds: currentTracks.map(t => t.id),
   };
 
   setResult("Sortierung läuft...");

@@ -11,6 +11,7 @@ import { redactPersonalPath, sanitizeFilename, validatePathInput } from "./secur
 interface SortRequest {
   dbPath: string;
   playlistUuid: string;
+  trackIds?: string[];       // optional: current frontend order to use as starting point
   dryRun?: boolean;
   stopApp?: boolean;
   startApp?: boolean;
@@ -112,7 +113,20 @@ async function handleSortPlaylist(req: IncomingMessage, res: ServerResponse): Pr
 
   const dbPath = validatePathInput(payload.dbPath, "dbPath");
   const playlistUuid = payload.playlistUuid;
-  const tracks = exportPlaylistFromDjay(dbPath, playlistUuid);
+  const dbTracks = exportPlaylistFromDjay(dbPath, playlistUuid);
+
+  // If the frontend sent a current order, reorder tracks to match it (respects manual drag-and-drop)
+  let tracks = dbTracks;
+  if (payload.trackIds && payload.trackIds.length > 0) {
+    const trackMap = new Map(dbTracks.map((t) => [t.id, t]));
+    const provided = new Set(payload.trackIds);
+    const reordered = payload.trackIds.flatMap((id) => {
+      const t = trackMap.get(id);
+      return t ? [t] : [];
+    });
+    const missing = dbTracks.filter((t) => !provided.has(t.id));
+    tracks = [...reordered, ...missing];
+  }
 
   const maxPasses = payload.maxPasses ?? 4;
   const windowSize = payload.windowSize ?? 8;
