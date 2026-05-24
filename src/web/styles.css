@@ -540,6 +540,10 @@ details.panel pre {
   font-weight: 600;
   white-space: nowrap;
 }
+.gap-sep {
+  opacity: 0.35;
+  flex-shrink: 0;
+}
 .gap-hint {
   color: var(--muted);
   opacity: 0.85;
@@ -586,74 +590,120 @@ details.panel pre {
 
 /* Brücken-Empfehlungen */
 .bridge-section {
-  padding: 0.25rem 0.6rem 0.65rem;
+  padding: 0 0.6rem 0.75rem;
 }
 .bridge-heading {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--ink);
-  opacity: 0.5;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.25rem 0 0.35rem;
-}
-.bridge-card {
-  background: rgba(255, 175, 0, 0.06);
-  border: 1px solid rgba(255, 175, 0, 0.18);
-  border-radius: 8px;
-  padding: 0.45rem 0.7rem;
-  margin-bottom: 0.35rem;
-  font-size: 0.72rem;
-}
-.bridge-card-tracks {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-bottom: 0.25rem;
-  flex-wrap: wrap;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: rgba(255, 195, 0, 0.7);
+  padding: 0.45rem 0 0.4rem;
+  border-bottom: 1px solid rgba(255, 175, 0, 0.12);
+  margin-bottom: 0.5rem;
+}
+.bridge-heading-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.bridge-card {
+  background: rgba(255, 175, 0, 0.05);
+  border: 1px solid rgba(255, 175, 0, 0.2);
+  border-left: 3px solid rgba(255, 175, 0, 0.45);
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.bridge-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+.bridge-num {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: rgba(255, 175, 0, 0.55);
+  background: rgba(255, 175, 0, 0.1);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  flex-shrink: 0;
+}
+.bridge-card-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.65;
+}
+.bridge-difficulty {
+  margin-left: auto;
+  font-size: 0.63rem;
+  font-weight: 700;
+  padding: 0.07rem 0.4rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bridge-difficulty.diff-easy   { background: rgba(255, 195, 0, 0.12); color: rgba(255, 215, 60, 0.85); }
+.bridge-difficulty.diff-medium { background: rgba(255, 130, 0, 0.14); color: rgba(255, 165, 50, 0.9); }
+.bridge-difficulty.diff-hard   { background: rgba(255, 60, 60, 0.13); color: rgba(255, 100, 80, 0.9); }
+.bridge-card-tracks {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.76rem;
 }
 .bridge-from,
 .bridge-to {
   color: var(--ink);
-  opacity: 0.8;
+  opacity: 0.85;
   font-weight: 500;
-  white-space: nowrap;
+  font-style: italic;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 38%;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  max-width: 44%;
 }
 .bridge-arrow {
-  color: rgba(255, 175, 0, 0.6);
+  color: rgba(255, 175, 0, 0.5);
   flex-shrink: 0;
-}
-.bridge-penalty {
-  margin-left: auto;
-  font-size: 0.65rem;
-  color: var(--muted);
-  opacity: 0.7;
-  white-space: nowrap;
+  font-size: 0.8rem;
 }
 .bridge-card-hint {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.25rem 0.4rem;
+  font-size: 0.69rem;
   color: var(--muted);
+  padding-top: 0.3rem;
+  border-top: 1px solid rgba(255, 175, 0, 0.1);
+}
+.bridge-hint-label {
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.5;
+  white-space: nowrap;
 }
 .bridge-bpm {
   font-weight: 600;
-  color: rgba(255, 195, 0, 0.75);
+  color: rgba(255, 195, 0, 0.8);
   white-space: nowrap;
 }
-.bridge-sep { opacity: 0.4; }
-.bridge-keys-label { opacity: 0.6; }
+.bridge-sep { opacity: 0.3; padding: 0 0.1rem; }
 .bridge-key {
-  background: rgba(255, 195, 0, 0.12);
-  border: 1px solid rgba(255, 195, 0, 0.25);
+  background: rgba(255, 195, 0, 0.1);
+  border: 1px solid rgba(255, 195, 0, 0.28);
   border-radius: 4px;
-  padding: 0.05rem 0.35rem;
-  color: rgba(255, 210, 60, 0.9);
-  font-weight: 600;
+  padding: 0.06rem 0.4rem;
+  color: rgba(255, 215, 60, 0.95);
+  font-weight: 700;
+  font-size: 0.7rem;
   white-space: nowrap;
+  cursor: default;
 }
 

@@ -339,8 +339,8 @@ function renderTrackList(tracks, afterTracks) {
     legend.className = "track-legend";
     legend.innerHTML = [
       "<span class='legend-title'>Legende:</span>",
-      hasUnanalyzed ? "<span class='legend-item'><span class='legend-dot dot-red'></span>Nicht analysiert — kein BPM/Tonart in djay hinterlegt</span>" : "",
-      hardTransitions.length > 0 ? "<span class='legend-item'><span class='legend-dot dot-yellow'></span>Schwieriger Übergang — ⚠ zeigt Brückenempfehlung</span>" : "",
+      hasUnanalyzed ? "<span class='legend-item'><span class='legend-dot dot-red'></span>Noch nicht in djay analysiert (kein BPM / keine Tonart)</span>" : "",
+      hardTransitions.length > 0 ? "<span class='legend-item'><span class='legend-dot dot-yellow'></span>Schwieriger Übergang — ⚠ = Brückentrack empfohlen</span>" : "",
     ].filter(Boolean).join("");
     trackAnalysisEl.appendChild(legend);
 
@@ -350,38 +350,47 @@ function renderTrackList(tracks, afterTracks) {
       bridgeSection.className = "bridge-section";
       const heading = document.createElement("div");
       heading.className = "bridge-heading";
-      heading.textContent = `${hardTransitions.length} schwierige Übergänge — Brückentrack-Empfehlungen`;
+      heading.innerHTML = `<span class="bridge-heading-icon">↯</span> ${hardTransitions.length} schwierige ${hardTransitions.length === 1 ? "Transition" : "Transitionen"} — Brückentrack empfohlen`;
       bridgeSection.appendChild(heading);
 
-      for (const ht of hardTransitions) {
+      hardTransitions.forEach((ht, idx) => {
         const a = ht.fromTrack;
         const b = ht.toTrack;
         const bridges = bridgeKeys(a.camelot, b.camelot, 5);
         const bpmMin = Math.min(a.bpm || 0, b.bpm || 0);
         const bpmMax = Math.max(a.bpm || 0, b.bpm || 0);
+        const bpmLabel = bpmMin && bpmMax ? (bpmMin === bpmMax ? `${bpmMin} BPM` : `${bpmMin}–${bpmMax} BPM`) : "";
+
+        const difficulty = ht.penalty >= 14 ? { label: "Sehr schwer", cls: "diff-hard" }
+          : ht.penalty >= 10 ? { label: "Schwer", cls: "diff-medium" }
+          : { label: "Mittel", cls: "diff-easy" };
+
         const bridgeKeyLabels = bridges.map(bk => {
           const name = camelotToKey(bk.key);
-          return name ? `<span class="bridge-key">${name}</span>` : `<span class="bridge-key">${bk.key}</span>`;
+          return `<span class="bridge-key" title="Camelot: ${bk.key}">${name || bk.key}</span>`;
         }).join("");
 
         const card = document.createElement("div");
         card.className = "bridge-card";
         card.innerHTML = `
+          <div class="bridge-card-header">
+            <span class="bridge-num">#${idx + 1}</span>
+            <span class="bridge-card-title">Brückentrack zwischen:</span>
+            <span class="bridge-difficulty ${difficulty.cls}">${difficulty.label}</span>
+          </div>
           <div class="bridge-card-tracks">
-            <span class="bridge-from">${a.title ?? "?"}</span>
+            <span class="bridge-from" title="${a.title ?? ""}">„${a.title ?? "?"}"</span>
             <span class="bridge-arrow">→</span>
-            <span class="bridge-to">${b.title ?? "?"}</span>
-            <span class="bridge-penalty">Penalty ${Math.round(ht.penalty * 10) / 10}</span>
+            <span class="bridge-to" title="${b.title ?? ""}">„${b.title ?? "?"}"</span>
           </div>
           <div class="bridge-card-hint">
-            <span class="bridge-bpm">~${bpmMin}–${bpmMax} BPM</span>
-            <span class="bridge-sep">•</span>
-            <span class="bridge-keys-label">Ideal:</span>
+            ${bpmLabel ? `<span class="bridge-hint-label">Tempo:</span><span class="bridge-bpm">~${bpmLabel}</span><span class="bridge-sep">·</span>` : ""}
+            <span class="bridge-hint-label">Passende Tonarten:</span>
             ${bridgeKeyLabels}
           </div>
         `;
         bridgeSection.appendChild(card);
-      }
+      });
       trackAnalysisEl.appendChild(bridgeSection);
     }
   }
@@ -397,7 +406,8 @@ function makeTransitionGap(fromTrack, toTrack, penalty) {
   const bpmB = toTrack.bpm || 0;
   const bpmHint = bpmA && bpmB ? `~${Math.min(bpmA, bpmB)}–${Math.max(bpmA, bpmB)} BPM` : "";
   const keyHint = bridges.map(bk => camelotToKey(bk.key) || bk.key).join(" · ");
-  gap.innerHTML = `<span class="gap-icon">⚠</span><span class="gap-label">Schwieriger Übergang</span>${bpmHint || keyHint ? `<span class="gap-hint">${[bpmHint, keyHint].filter(Boolean).join("  ·  ")}</span>` : ""}`;
+  const hintParts = [bpmHint, keyHint].filter(Boolean);
+  gap.innerHTML = `<span class="gap-icon">⚠</span><span class="gap-label">Brückentrack einfügen</span>${hintParts.length ? `<span class="gap-sep">·</span><span class="gap-hint">${hintParts.join(" · ")}</span>` : ""}`;
   return gap;
 }
 
