@@ -44,16 +44,15 @@ function parsePlaylistItems(db: Database.Database, playlistUuid: string): string
   const mediaIds: string[] = [];
 
   for (const row of rows) {
-    const values = dedupeStrings(extractStrings(row.data));
-    if (!values.includes(playlistUuid)) {
-      continue;
-    }
+    const values = extractStrings(row.data);
+    const playlistUUIDIdx = values.indexOf("playlistUUID");
+    if (playlistUUIDIdx <= 0) continue;
+    if (values[playlistUUIDIdx - 1] !== playlistUuid) continue;
 
-    const uuidCandidates = values.filter((v) => UUID_REGEX.test(v));
-    const mediaId = uuidCandidates.find((id) => id !== row.key && id !== playlistUuid);
-    if (!mediaId) {
-      continue;
-    }
+    const mediaItemUUIDIdx = values.indexOf("mediaItemUUID");
+    if (mediaItemUUIDIdx <= 0) continue;
+    const mediaId = values[mediaItemUUIDIdx - 1];
+    if (!mediaId) continue;
 
     mediaIds.push(mediaId);
   }
@@ -62,9 +61,10 @@ function parsePlaylistItems(db: Database.Database, playlistUuid: string): string
 }
 
 function parsePlaylistName(blob: Buffer): string {
-  const values = dedupeStrings(extractStrings(blob));
-  const filtered = values.filter((v) => v !== "ADCMediaItemPlaylist");
-  return filtered.find((v) => !UUID_REGEX.test(v) && !v.startsWith("mediaItemPlaylist-")) ?? "Unnamed Playlist";
+  const values = extractStrings(blob);
+  const nameIdx = values.indexOf("name");
+  if (nameIdx > 0) return values[nameIdx - 1];
+  return "Unnamed Playlist";
 }
 
 export function listDjayPlaylists(dbPath: string): DjayPlaylistSummary[] {
@@ -109,16 +109,15 @@ function parsePlaylistItemRows(db: Database.Database, playlistUuid: string): Pla
   const parsed: PlaylistItemRow[] = [];
 
   for (const row of rows) {
-    const values = dedupeStrings(extractStrings(row.data));
-    if (!values.includes(playlistUuid)) {
-      continue;
-    }
+    const values = extractStrings(row.data);
+    const playlistUUIDIdx = values.indexOf("playlistUUID");
+    if (playlistUUIDIdx <= 0) continue;
+    if (values[playlistUUIDIdx - 1] !== playlistUuid) continue;
 
-    const uuidCandidates = values.filter((v) => UUID_REGEX.test(v));
-    const mediaId = uuidCandidates.find((id) => id !== row.key && id !== playlistUuid);
-    if (!mediaId) {
-      continue;
-    }
+    const mediaItemUUIDIdx = values.indexOf("mediaItemUUID");
+    if (mediaItemUUIDIdx <= 0) continue;
+    const mediaId = values[mediaItemUUIDIdx - 1];
+    if (!mediaId) continue;
 
     parsed.push({
       rowid: row.rowid,

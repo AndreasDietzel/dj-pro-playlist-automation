@@ -28,16 +28,16 @@ describe("listDjayPlaylists", () => {
     const playlistB = "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB";
 
     db.prepare("INSERT INTO database2 (collection, key, data) VALUES ('mediaItemPlaylists', ?, ?)")
-      .run(playlistA, tsafStrings("ADCMediaItemPlaylist", playlistA, "House Set"));
+      .run(playlistA, tsafStrings("ADCMediaItemPlaylist", playlistA, "uuid", "House Set", "name"));
     db.prepare("INSERT INTO database2 (collection, key, data) VALUES ('mediaItemPlaylists', ?, ?)")
-      .run(playlistB, tsafStrings("ADCMediaItemPlaylist", playlistB, "DnB Set"));
+      .run(playlistB, tsafStrings("ADCMediaItemPlaylist", playlistB, "uuid", "DnB Set", "name"));
 
     db.prepare("INSERT INTO database2 (collection, key, data) VALUES ('mediaItemPlaylistItems', ?, ?)")
-      .run("ITEM-1", tsafStrings("ITEM-1", playlistA, "11111111-1111-1111-1111-111111111111"));
+      .run("ITEM-1", tsafStrings("ITEM-1", "uuid", playlistA, "playlistUUID", "11111111-1111-1111-1111-111111111111", "mediaItemUUID"));
     db.prepare("INSERT INTO database2 (collection, key, data) VALUES ('mediaItemPlaylistItems', ?, ?)")
-      .run("ITEM-2", tsafStrings("ITEM-2", playlistA, "22222222-2222-2222-2222-222222222222"));
+      .run("ITEM-2", tsafStrings("ITEM-2", "uuid", playlistA, "playlistUUID", "22222222-2222-2222-2222-222222222222", "mediaItemUUID"));
     db.prepare("INSERT INTO database2 (collection, key, data) VALUES ('mediaItemPlaylistItems', ?, ?)")
-      .run("ITEM-3", tsafStrings("ITEM-3", playlistB, "33333333-3333-3333-3333-333333333333"));
+      .run("ITEM-3", tsafStrings("ITEM-3", "uuid", playlistB, "playlistUUID", "33333333-3333-3333-3333-333333333333", "mediaItemUUID"));
 
     db.close();
 

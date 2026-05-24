@@ -38,11 +38,11 @@ describe("applyPlaylistOrderToDjay", () => {
     const trackC = "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC";
 
     db.prepare("INSERT INTO database2 (rowid, collection, key, data) VALUES (?, 'mediaItemPlaylistItems', ?, ?)")
-      .run(101, "ITEM-A", tsafStrings("ITEM-A", playlistUuid, trackA));
+      .run(101, "ITEM-A", tsafStrings("ITEM-A", "uuid", playlistUuid, "playlistUUID", trackA, "mediaItemUUID"));
     db.prepare("INSERT INTO database2 (rowid, collection, key, data) VALUES (?, 'mediaItemPlaylistItems', ?, ?)")
-      .run(102, "ITEM-B", tsafStrings("ITEM-B", playlistUuid, trackB));
+      .run(102, "ITEM-B", tsafStrings("ITEM-B", "uuid", playlistUuid, "playlistUUID", trackB, "mediaItemUUID"));
     db.prepare("INSERT INTO database2 (rowid, collection, key, data) VALUES (?, 'mediaItemPlaylistItems', ?, ?)")
-      .run(103, "ITEM-C", tsafStrings("ITEM-C", playlistUuid, trackC));
+      .run(103, "ITEM-C", tsafStrings("ITEM-C", "uuid", playlistUuid, "playlistUUID", trackC, "mediaItemUUID"));
 
     db.prepare("INSERT INTO view_mediaItemPlaylistView_page (pageKey, \"group\", prevPageKey, count, data) VALUES (?, ?, ?, ?, ?)")
       .run("OLD-PAGE", playlistUuid, null, 3, makePageData([101, 102, 103]));
@@ -87,9 +87,9 @@ describe("applyPlaylistOrderToDjay", () => {
     const trackC = "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC";
 
     db.prepare("INSERT INTO database2 (rowid, collection, key, data) VALUES (?, 'mediaItemPlaylistItems', ?, ?)")
-      .run(201, "ITEM-A", tsafStrings("ITEM-A", playlistUuid, trackA));
+      .run(201, "ITEM-A", tsafStrings("ITEM-A", "uuid", playlistUuid, "playlistUUID", trackA, "mediaItemUUID"));
     db.prepare("INSERT INTO database2 (rowid, collection, key, data) VALUES (?, 'mediaItemPlaylistItems', ?, ?)")
-      .run(202, "ITEM-B", tsafStrings("ITEM-B", playlistUuid, trackB));
+      .run(202, "ITEM-B", tsafStrings("ITEM-B", "uuid", playlistUuid, "playlistUUID", trackB, "mediaItemUUID"));
 
     db.prepare("INSERT INTO view_mediaItemPlaylistView_page (pageKey, \"group\", prevPageKey, count, data) VALUES (?, ?, ?, ?, ?)")
       .run("OLD-PAGE", playlistUuid, null, 2, makePageData([201, 202]));
