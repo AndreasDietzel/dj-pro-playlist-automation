@@ -216,6 +216,26 @@ button:hover {
   margin: 0;
 }
 
+.tracks-footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.tracks-footer .hint {
+  margin: 0;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.btn-save {
+  white-space: nowrap;
+}
+
 .meta-badge {
   display: inline-block;
   padding: 2px 10px;
@@ -273,13 +293,18 @@ button:disabled {
 
 .track-item {
   display: grid;
-  grid-template-columns: 2rem 1fr auto auto auto;
+  grid-template-columns: 1.2rem 2rem 1fr auto auto auto;
   align-items: center;
   gap: 0.55rem;
   padding: 0.42rem 0.6rem;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.025);
   transition: background 160ms;
+  cursor: grab;
+}
+
+.track-item:active {
+  cursor: grabbing;
 }
 
 .track-item:hover {
@@ -288,6 +313,27 @@ button:disabled {
 
 .track-item.moved {
   background: rgba(255, 157, 0, 0.07);
+}
+
+.track-item.dragging {
+  opacity: 0.35;
+  background: rgba(0, 240, 255, 0.06);
+}
+
+.track-item.drag-over-top {
+  border-top: 2px solid var(--accent-2);
+}
+
+.track-item.drag-over-bottom {
+  border-bottom: 2px solid var(--accent-2);
+}
+
+.drag-handle {
+  color: rgba(196, 224, 255, 0.25);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: grab;
+  user-select: none;
 }
 
 .track-num {
@@ -342,6 +388,50 @@ button:disabled {
 .badge-move.same {
   color: rgba(196, 224, 255, 0.25);
   background: transparent;
+}
+
+/* ── djay Wait Banner ───────────────────────── */
+.djay-wait-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.1rem;
+  margin-bottom: 0.5rem;
+  border-radius: 10px;
+  background: rgba(255, 157, 0, 0.12);
+  border: 1px solid rgba(255, 157, 0, 0.4);
+  color: var(--accent);
+  font-size: 0.9rem;
+  animation: djay-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes djay-pulse {
+  0%, 100% { border-color: rgba(255, 157, 0, 0.4); }
+  50%       { border-color: rgba(255, 157, 0, 0.9); }
+}
+
+.djay-wait-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+#djayWaitMsg {
+  flex: 1;
+}
+
+.djay-wait-cancel {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 157, 0, 0.4);
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.djay-wait-cancel:hover {
+  background: rgba(255, 157, 0, 0.12);
 }
 
 /* ── Collapsible result panel ───────────────── */

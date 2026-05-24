@@ -22,6 +22,18 @@ interface SortRequest {
   minImprovement?: number;
 }
 
+interface ApplyOrderRequest {
+  dbPath: string;
+  playlistUuid: string;
+  trackIds: string[];
+  dryRun?: boolean;
+  stopApp?: boolean;
+  startApp?: boolean;
+  appName?: string;
+  processName?: string;
+  backupDir?: string;
+}
+
 function getMimeType(filePath: string): string {
   const ext = extname(filePath).toLowerCase();
   if (ext === ".html") return "text/html; charset=utf-8";
@@ -155,6 +167,62 @@ async function handleSortPlaylist(req: IncomingMessage, res: ServerResponse): Pr
   });
 }
 
+async function handleApplyOrder(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const payload = await readJsonBody<ApplyOrderRequest>(req);
+  if (!payload.dbPath || !payload.playlistUuid || !Array.isArray(payload.trackIds) || payload.trackIds.length === 0) {
+    sendJson(res, 400, { error: "dbPath, playlistUuid and trackIds (non-empty array) are required" });
+    return;
+  }
+
+  const dryRun = payload.dryRun ?? true;
+  const appName = payload.appName ?? "djay";
+  const processName = payload.processName ?? "djay";
+  const stopBefore = payload.stopApp ?? false;
+  const startAfter = payload.startApp ?? false;
+
+  const dbPath = validatePathInput(payload.dbPath, "dbPath");
+  const playlistUuid = payload.playlistUuid;
+  const trackIds: string[] = payload.trackIds.map((id) => String(id));
+
+  if (!dryRun) {
+    const wasRunning = await isAppRunning(processName);
+
+    if (wasRunning && !stopBefore) {
+      sendJson(res, 409, {
+        error: `${appName} läuft noch. Bitte ${appName} zuerst beenden oder die Option „${appName} stoppen & neustarten" aktivieren, damit die Reihenfolge nicht überschrieben wird.`,
+        djayRunning: true,
+      });
+      return;
+    }
+
+    if (stopBefore && wasRunning) {
+      await stopApp(appName, processName);
+    }
+
+    try {
+      const backupBase = payload.backupDir ?? "./data/backups";
+      const backupDir = resolve(backupBase, `${sanitizeFilename(playlistUuid)}-${playlistUuid.slice(0, 8)}`);
+      const existingTracks = exportPlaylistFromDjay(dbPath, playlistUuid);
+      createRotatingBackup(backupDir, existingTracks, "frontend-pre-manual");
+      applyPlaylistOrderToDjay(dbPath, playlistUuid, trackIds);
+    } finally {
+      if (startAfter && wasRunning) {
+        await startApp(appName, processName);
+      }
+    }
+  }
+
+  sendJson(res, 200, {
+    dryRun,
+    playlistUuid,
+    trackCount: trackIds.length,
+    note: dryRun
+      ? "Dry-Run: no database changes were written."
+      : "Manual order applied to database.",
+    dbPath: redactPersonalPath(dbPath),
+  });
+}
+
 const server = createServer(async (req, res) => {
   try {
     const method = req.method ?? "GET";
@@ -180,6 +248,13 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (method === "GET" && url.pathname === "/api/app-status") {
+      const processName = url.searchParams.get("processName") ?? "djay";
+      const running = await isAppRunning(processName);
+      sendJson(res, 200, { running, processName });
+      return;
+    }
+
     if (method === "GET" && url.pathname === "/api/playlists") {
       await handleListPlaylists(url, res);
       return;
@@ -192,6 +267,11 @@ const server = createServer(async (req, res) => {
 
     if (method === "POST" && url.pathname === "/api/sort") {
       await handleSortPlaylist(req, res);
+      return;
+    }
+
+    if (method === "POST" && url.pathname === "/api/apply-order") {
+      await handleApplyOrder(req, res);
       return;
     }
 

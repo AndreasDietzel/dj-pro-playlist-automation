@@ -17,9 +17,15 @@
     <main class="shell">
       <header class="hero">
         <p class="kicker">Desktop Frontend</p>
-        <h1>Sortiere deine DJ-Playlist<br />ohne CLI-Stress</h1>
-        <p class="lede">Lade deine Playlists aus djay, simuliere erst per Dry-Run und schreibe danach live in die Datenbank.</p>
+        <h1>DJPro Setlist Automator</h1>
+        <p class="lede">Lade deine Playlists aus djay, sortiere per BPM/Key-Optimierung oder per Drag &amp; Drop und schreibe live in die Datenbank.</p>
       </header>
+
+      <div id="djayWaitBanner" class="djay-wait-banner" hidden>
+        <span class="djay-wait-icon">⏸</span>
+        <span id="djayWaitMsg">djay Pro läuft noch — bitte manuell beenden. Speicherung startet automatisch …</span>
+        <button class="djay-wait-cancel" id="djayWaitCancel">Abbrechen</button>
+      </div>
 
       <section class="panel">
         <h2>1. Datenbank laden</h2>
@@ -53,6 +59,10 @@
           <div id="tracksMeta"></div>
         </div>
         <div id="trackList" class="track-list"></div>
+        <div class="tracks-footer" id="tracksFooter" hidden>
+          <p class="hint">Tracks per Drag &amp; Drop verschieben, dann speichern.</p>
+          <button id="saveManualBtn" class="btn-accent btn-save">Reihenfolge speichern</button>
+        </div>
       </section>
 
       <details class="panel result-panel" id="resultDetails">

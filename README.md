@@ -1,4 +1,4 @@
-# DJ Pro Playlist Automation
+# DJPro Setlist Automator
 
 [![Build](https://img.shields.io/badge/build-passing-00b894)](https://github.com/AndreasDietzel/dj-pro-playlist-automation)
 [![Tests](https://img.shields.io/badge/tests-7%20passing-0984e3)](https://github.com/AndreasDietzel/dj-pro-playlist-automation)
@@ -7,21 +7,20 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D18-2d3436)](https://nodejs.org/)
 
 ```text
-+================================================================================+
-|                                                                                |
-|  ██████╗      ██╗   ██████╗ ██████╗      █████╗ ██╗   ██╗████████╗ ██████╗    |
-|  ██╔══██╗     ██║   ██╔══██╗██╔══██╗    ██╔══██╗██║   ██║╚══██╔══╝██╔═══██╗   |
-|  ██║  ██║     ██║   ██████╔╝██████╔╝    ███████║██║   ██║   ██║   ██║   ██║   |
-|  ██║  ██║██   ██║   ██╔═══╝ ██╔══██╗    ██╔══██║██║   ██║   ██║   ██║   ██║   |
-|  ██████╔╝╚█████╔╝   ██║     ██║  ██║    ██║  ██║╚██████╔╝   ██║   ╚██████╔╝   |
-|  ╚═════╝  ╚════╝    ╚═╝     ╚═╝  ╚═╝    ╚═╝  ╚═╝ ╚═════╝    ╚═╝    ╚═════╝    |
-|                                                                                |
-|        N E O N   W O R K F L O W   F O R   D J A Y   P L A Y L I S T S        |
-|                                                                                |
-+================================================================================+
+    ____      ______                _____      __  ___      __
+   / __ \    / / __ \_________     / ___/___  / /_/ (_)____/ /_
+  / / / /_  / / /_/ / ___/ __ \    \__ \/ _ \/ __/ / / ___/ __/
+ / /_/ / /_/ / ____/ /  / /_/ /   ___/ /  __/ /_/ / (__  ) /_
+/_____/\____/_/   /_/   \____/   /____/\___/\__/_/_/____/\__/
+
+    ___         __                        __
+   /   | __  __/ /_____  ____ ___  ____ _/ /_____  _____
+  / /| |/ / / / __/ __ \/ __ `__ \/ __ `/ __/ __ \/ ___/
+ / ___ / /_/ / /_/ /_/ / / / / / / /_/ / /_/ /_/ / /
+/_/  |_\__,_/\__/\____/_/ /_/ /_/\__,_/\__/\____/_/
 ```
 
-CLI-Tooling fuer inkrementelles DJ-Pro-Playlist-Sorting mit Mehrplaylist-Automation, 3-stufiger Backup-Rotation und Security-by-default.
+Drag-and-Drop Setlist-Editor und BPM/Key-Sortierer für djay Pro — mit lokalem Web-Frontend, automatischer Backup-Rotation und sicherem DB-Schreibschutz.
 
 ## Schnellnavigation
 

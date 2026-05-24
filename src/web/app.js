@@ -5,12 +5,54 @@ const dryRunCheckbox = document.getElementById("dryRun");
 const stopAppCheckbox = document.getElementById("stopApp");
 const startAppCheckbox = document.getElementById("startApp");
 const sortBtn = document.getElementById("sortBtn");
+const saveManualBtn = document.getElementById("saveManualBtn");
+const tracksFooter = document.getElementById("tracksFooter");
 const resultPre = document.getElementById("result");
 const resultDetails = document.getElementById("resultDetails");
 const tracksPanel = document.getElementById("tracksPanel");
 const tracksTitle = document.getElementById("tracksTitle");
 const tracksMeta = document.getElementById("tracksMeta");
 const trackListEl = document.getElementById("trackList");
+const djayWaitBanner = document.getElementById("djayWaitBanner");
+const djayWaitMsg = document.getElementById("djayWaitMsg");
+const djayWaitCancel = document.getElementById("djayWaitCancel");
+
+// tracks currently displayed (for manual reorder)
+let currentTracks = [];
+let manuallyReordered = false;
+let dragSrcEl = null;
+
+// djay polling state
+let djayPollTimer = null;
+let djayRetryFn = null;
+
+function startDjayWait(retryFn) {
+  djayRetryFn = retryFn;
+  if (djayPollTimer) clearInterval(djayPollTimer);
+  djayWaitBanner.hidden = false;
+  djayWaitMsg.textContent = "djay Pro läuft noch — bitte manuell beenden. Speicherung startet automatisch …";
+  djayPollTimer = setInterval(async () => {
+    try {
+      const res = await fetch("/api/app-status");
+      const { running } = await res.json();
+      if (!running) {
+        stopDjayWait();
+        djayWaitBanner.hidden = false;
+        djayWaitMsg.textContent = "djay Pro beendet — speichere jetzt …";
+        await djayRetryFn();
+        djayWaitBanner.hidden = true;
+      }
+    } catch { /* Netzwerkfehler, nächstes Intervall */ }
+  }, 2000);
+}
+
+function stopDjayWait() {
+  if (djayPollTimer) { clearInterval(djayPollTimer); djayPollTimer = null; }
+  djayWaitBanner.hidden = true;
+  djayRetryFn = null;
+}
+
+djayWaitCancel.addEventListener("click", stopDjayWait);
 
 dbPathInput.value = "~/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db";
 
@@ -58,6 +100,10 @@ function renderTrackList(tracks, afterTracks) {
     tracksTitle.textContent = "3. Trackliste";
   }
 
+  // Store current order for manual save
+  manuallyReordered = false;
+  currentTracks = displayList.map(t => ({ id: t.id }));
+
   trackListEl.innerHTML = "";
   for (let i = 0; i < displayList.length; i++) {
     const track = displayList[i];
@@ -67,6 +113,13 @@ function renderTrackList(tracks, afterTracks) {
 
     const item = document.createElement("div");
     item.className = "track-item" + (moved ? " moved" : "");
+    item.draggable = true;
+    item.dataset.id = track.id;
+
+    const handle = document.createElement("span");
+    handle.className = "drag-handle";
+    handle.textContent = "⠿";
+    handle.setAttribute("aria-hidden", "true");
 
     const num = document.createElement("span");
     num.className = "track-num";
@@ -85,6 +138,7 @@ function renderTrackList(tracks, afterTracks) {
     keyEl.className = "track-key";
     keyEl.textContent = track.camelot ?? "";
 
+    item.appendChild(handle);
     item.appendChild(num);
     item.appendChild(info);
     item.appendChild(bpmEl);
@@ -102,7 +156,99 @@ function renderTrackList(tracks, afterTracks) {
       item.appendChild(badge);
     }
 
+    // Drag-and-drop handlers
+    item.addEventListener("dragstart", (e) => {
+      dragSrcEl = item;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", item.dataset.id);
+      setTimeout(() => item.classList.add("dragging"), 0);
+    });
+    item.addEventListener("dragend", () => {
+      item.classList.remove("dragging");
+      trackListEl.querySelectorAll(".track-item").forEach(el => el.classList.remove("drag-over-top", "drag-over-bottom"));
+    });
+    item.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (dragSrcEl === item) return;
+      const rect = item.getBoundingClientRect();
+      const isTop = e.clientY < rect.top + rect.height / 2;
+      item.classList.toggle("drag-over-top", isTop);
+      item.classList.toggle("drag-over-bottom", !isTop);
+    });
+    item.addEventListener("dragleave", () => {
+      item.classList.remove("drag-over-top", "drag-over-bottom");
+    });
+    item.addEventListener("drop", (e) => {
+      e.preventDefault();
+      item.classList.remove("drag-over-top", "drag-over-bottom");
+      if (!dragSrcEl || dragSrcEl === item) return;
+      const rect = item.getBoundingClientRect();
+      if (e.clientY < rect.top + rect.height / 2) {
+        trackListEl.insertBefore(dragSrcEl, item);
+      } else {
+        trackListEl.insertBefore(dragSrcEl, item.nextSibling);
+      }
+      afterDropRenumber();
+    });
+
     trackListEl.appendChild(item);
+  }
+
+  tracksFooter.hidden = false;
+}
+
+function afterDropRenumber() {
+  manuallyReordered = true;
+  const items = Array.from(trackListEl.querySelectorAll(".track-item"));
+  currentTracks = items.map(el => ({ id: el.dataset.id }));
+  items.forEach((el, i) => {
+    const numEl = el.querySelector(".track-num");
+    if (numEl) numEl.textContent = String(i + 1);
+  });
+  tracksMeta.innerHTML = `<span class="meta-badge warn">Reihenfolge geändert – nicht gespeichert</span>`;
+}
+
+async function saveManualOrder() {
+  const dbPath = dbPathInput.value.trim();
+  const selected = currentSelection();
+  if (!dbPath || !selected || currentTracks.length === 0) return;
+
+  const trackIds = currentTracks.map(t => t.id);
+  const body = {
+    dbPath,
+    playlistUuid: selected.uuid,
+    trackIds,
+    dryRun: dryRunCheckbox.checked,
+    stopApp: stopAppCheckbox.checked,
+    startApp: startAppCheckbox.checked,
+  };
+
+  setResult("Speichere manuelle Reihenfolge...");
+  try {
+    const res = await fetch("/api/apply-order", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const payload = await res.json();
+    if (!res.ok) {
+      if (payload.djayRunning) {
+        setResult(`⚠️ djay Pro läuft — bitte manuell beenden.`);
+        startDjayWait(saveManualOrder);
+      } else {
+        throw new Error(payload.error || "Speichern fehlgeschlagen");
+      }
+      return;
+    }
+    manuallyReordered = false;
+    tracksMeta.innerHTML = payload.dryRun
+      ? `<span class="meta-badge ok">Dry-Run – so würde gespeichert werden</span>`
+      : `<span class="meta-badge ok">Reihenfolge gespeichert ✓</span>`;
+    const { trackIds: _ids, ...summary } = payload;
+    setResult(summary);
+  } catch (error) {
+    setResult(error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -180,9 +326,8 @@ async function runSort() {
 
     if (!res.ok) {
       if (payload.djayRunning) {
-        stopAppCheckbox.checked = true;
-        startAppCheckbox.checked = true;
-        setResult(`⚠️ ${payload.error}\n\n→ „djay stoppen & neustarten" wurde automatisch aktiviert. Bitte nochmals sortieren.`);
+        setResult(`⚠️ djay Pro läuft — bitte manuell beenden.`);
+        startDjayWait(runSort);
       } else {
         throw new Error(payload.error || "Sortierung fehlgeschlagen");
       }
@@ -202,4 +347,5 @@ async function runSort() {
 
 loadBtn.addEventListener("click", loadPlaylists);
 sortBtn.addEventListener("click", runSort);
+saveManualBtn.addEventListener("click", saveManualOrder);
 playlistSelect.addEventListener("change", loadTracks);
