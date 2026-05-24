@@ -11,6 +11,8 @@
     "test": "vitest run",
     "build": "tsc -p tsconfig.json",
     "start": "node build/cli.js",
+    "frontend": "tsx src/frontend-server.ts",
+    "frontend:prod": "node build/frontend-server.js",
     "dev": "tsx src/cli.ts",
     "test:watch": "vitest",
     "privacy-check": "node build/privacy-check.js",

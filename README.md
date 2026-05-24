@@ -27,6 +27,7 @@ CLI-Tooling fuer inkrementelles DJ-Pro-Playlist-Sorting mit Mehrplaylist-Automat
 
 - [Warum dieses Tool?](#warum-dieses-tool)
 - [Quick Start (60 Sekunden)](#quick-start-60-sekunden)
+- [Frontend (neu)](#frontend-neu)
 - [Typische Workflows](#typische-workflows)
 - [CLI](#cli)
 - [ISO25010 Fokus (Kurz)](#iso25010-fokus-kurz)
@@ -66,6 +67,28 @@ npm run build
 npm link
 djpro-auto help
 ```
+
+## Frontend (neu)
+
+Wenn du die Playlist-Sortierung ohne CLI verwenden willst:
+
+```bash
+npm install
+npm run frontend
+```
+
+Dann im Browser oeffnen:
+
+```text
+http://127.0.0.1:4173
+```
+
+Im Frontend kannst du:
+
+- den DJay-DB-Pfad eintragen
+- Playlists laden und auswaehlen
+- per Dry-Run testen
+- bei Bedarf live schreiben (optional mit App Stop/Start)
 
 ## Setup
 

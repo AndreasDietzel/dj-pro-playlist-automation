@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DJ Pro Playlist Automation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-glow bg-glow-a"></div>
+    <div class="bg-glow bg-glow-b"></div>
+
+    <main class="shell">
+      <header class="hero">
+        <p class="kicker">Desktop Frontend</p>
+        <h1>Sortiere deine DJ-Playlist<br />ohne CLI-Stress</h1>
+        <p class="lede">Lade deine Playlists aus djay, simuliere erst per Dry-Run und schreibe danach live in die Datenbank.</p>
+      </header>
+
+      <section class="panel">
+        <h2>1. Datenbank laden</h2>
+        <div class="row">
+          <input id="dbPath" type="text" placeholder="/Users/.../MediaLibrary.db" />
+          <button id="loadBtn" class="btn-primary">Playlists laden</button>
+        </div>
+        <p class="hint">Standardpfad: ~/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db</p>
+      </section>
+
+      <section class="panel">
+        <h2>2. Playlist wählen & Sortierung starten</h2>
+        <div class="row">
+          <select id="playlistSelect"></select>
+        </div>
+
+        <div class="options">
+          <label><input id="dryRun" type="checkbox" checked /> Dry-Run (empfohlen)</label>
+          <label><input id="stopApp" type="checkbox" /> djay vor Schreiben stoppen</label>
+          <label><input id="startApp" type="checkbox" /> djay danach starten</label>
+        </div>
+
+        <div class="row">
+          <button id="sortBtn" class="btn-accent">Jetzt sortieren</button>
+        </div>
+      </section>
+
+      <section class="panel result-panel">
+        <h2>Ergebnis</h2>
+        <pre id="result">Noch keine Aktion ausgeführt.</pre>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
