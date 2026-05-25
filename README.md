@@ -5,6 +5,9 @@
 [![Security](https://img.shields.io/badge/privacy-check%20enabled-6c5ce7)](SECURITY.md)
 [![License](https://img.shields.io/badge/license-ISC-f39c12)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-2d3436)](https://nodejs.org/)
+[![Unofficial](https://img.shields.io/badge/unofficial-not%20affiliated%20with%20Algoriddim-e17055)](https://www.algoriddim.com/)
+
+> **Disclaimer:** This project is not affiliated with, endorsed by, or associated with Algoriddim GmbH. "djay Pro" is a registered trademark of Algoriddim GmbH. This is an independent, unofficial third-party tool.
 
 ```text
     ____      ______                _____      __  ___      __
@@ -30,6 +33,7 @@ Drag-and-Drop Setlist-Editor und BPM/Key-Sortierer für djay Pro — mit lokalem
 - [Typische Workflows](#typische-workflows)
 - [CLI](#cli)
 - [ISO25010 Fokus (Kurz)](#iso25010-fokus-kurz)
+- [Rechtliche Hinweise](#rechtliche-hinweise)
 
 ## Warum dieses Tool?
 
@@ -122,6 +126,16 @@ npm unlink -g dj-pro-playlist-automation
 - Lokale Exporte und Reports koennen persoenliche Metadaten enthalten.
 - `data/`, `reports/`, `exports/` und DB-Dateien sind via `.gitignore` ausgeschlossen.
 - Siehe auch [SECURITY.md](SECURITY.md).
+
+## Rechtliche Hinweise
+
+**Kein Algoriddim-Code enthalten.** Dieses Tool greift ausschliesslich auf die lokale SQLite-Datenbank (`MediaLibrary.db`) zu, die djay Pro auf dem eigenen Rechner des Nutzers erzeugt. Es dekompiliert, disassembliert oder analysiert keinen Anwendungscode von djay Pro.
+
+**Interoperabilitaetsprivileg (§ 69e UrhG).** Der Zugriff auf die Datenbankstruktur zum Zweck der Interoperabilitaet mit eigener Software ist durch § 69e UrhG sowie Art. 6 der EU-Softwarerichtlinie 2009/24/EG gesetzlich erlaubt. Entgegenstehende Vertragsklauseln sind nach § 69g Abs. 2 UrhG nichtig. Der Inhalt der Datenbank (Tracks, Playlists) sind vom Nutzer selbst erzeugte Daten.
+
+**Eigenverantwortung.** Alle Schreiboperationen auf der Datenbank erfolgen auf eigene Gefahr. Vor jeder Live-Aenderung werden automatisch Backups angelegt. Der Nutzer ist fuer die Sicherheit seiner Daten selbst verantwortlich.
+
+**Markenrecht.** „djay Pro" ist eine eingetragene Marke der Algoriddim GmbH, Muenchen. Die Verwendung des Namens im Kontext dieses Tools dient ausschliesslich der sachlichen Beschreibung der Kompatibilitaet und stellt keine Markenverletzung dar.
 
 ## Typische Workflows
 
