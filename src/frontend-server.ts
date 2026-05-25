@@ -106,8 +106,8 @@ async function handleSortPlaylist(req: IncomingMessage, res: ServerResponse): Pr
   }
 
   const dryRun = payload.dryRun ?? true;
-  const appName = payload.appName ?? "djay";
-  const processName = payload.processName ?? "djay";
+  const appName = payload.appName ?? "djay Pro";
+  const processName = payload.processName ?? "djay Pro";
   const stopBefore = payload.stopApp ?? false;
   const startAfter = payload.startApp ?? false;
 
@@ -189,8 +189,8 @@ async function handleApplyOrder(req: IncomingMessage, res: ServerResponse): Prom
   }
 
   const dryRun = payload.dryRun ?? true;
-  const appName = payload.appName ?? "djay";
-  const processName = payload.processName ?? "djay";
+  const appName = payload.appName ?? "djay Pro";
+  const processName = payload.processName ?? "djay Pro";
   const stopBefore = payload.stopApp ?? false;
   const startAfter = payload.startApp ?? false;
 
@@ -263,7 +263,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (method === "GET" && url.pathname === "/api/app-status") {
-      const processName = url.searchParams.get("processName") ?? "djay";
+      const processName = url.searchParams.get("processName") ?? "djay Pro";
       const running = await isAppRunning(processName);
       sendJson(res, 200, { running, processName });
       return;
