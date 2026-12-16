@@ -9,7 +9,9 @@ const blockedPatterns = [
   /\.db-shm$/i,
   /\.db-wal$/i,
   /\.env(\.|$)/i,
-  /transactions|playlist.*export|backup/i,
+  /transactions|playlist.*export/i,
+  /(^|\/)backups?\//i,
+  /backup-\d+\.json$/i,
 ];
 
 function getTrackedFiles(): string[] {

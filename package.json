@@ -1,22 +1,22 @@
 {
   "name": "dj-pro-playlist-automation",
   "version": "0.1.0",
-  "description": "DJ Pro Playlist Automation with incremental sorting and 3-level backup restore",
+  "description": "DJPro Claude-Desktop MCP: Songlücken im Set schließen (djay Pro, Apple Music, Obsidian)",
   "main": "build/cli.js",
   "bin": {
     "djpro-auto": "./build/cli.js",
-    "djpro-privacy-check": "./build/privacy-check.js"
+    "djpro-privacy-check": "./build/privacy-check.js",
+    "djpro-mcp": "./build/mcp-server.js"
   },
   "scripts": {
     "test": "vitest run",
     "build": "tsc -p tsconfig.json",
     "start": "node build/cli.js",
-    "frontend": "tsx src/frontend-server.ts",
-    "frontend:prod": "node build/frontend-server.js",
     "dev": "tsx src/cli.ts",
     "test:watch": "vitest",
     "privacy-check": "node build/privacy-check.js",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "mcp": "node build/mcp-server.js"
   },
   "keywords": [],
   "author": "",
@@ -30,6 +30,8 @@
     "vitest": "^4.1.7"
   },
   "dependencies": {
-    "better-sqlite3": "^12.10.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "better-sqlite3": "^12.10.0",
+    "zod": "^4.6.7"
   }
 }

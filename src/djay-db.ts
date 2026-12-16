@@ -229,13 +229,145 @@ function generateItemKeyLike(templateKey: string): string {
   return out;
 }
 
+
+// ─── Relationship-Edges (YapDatabaseRelationship) ──────────────────────────
+// djay löst Titel/Artist eines Playlist-Eintrags über Relationship-Edges auf. Pro Eintrag gibt es drei:
+//   mediaItemPlaylistItemMediaItem  Eintrag → mediaItems-Zeile  (rules 4)
+//   mediaItemPlaylistItemPlaylist   Eintrag → Playlist           (rules 4)
+//   mediaItemPlaylistItem           Playlist → Eintrag           (rules 2)
+// Ohne sie zeigt djay die Zeile ohne Text an.
+
+const HAS_RELATIONSHIPS_SQL = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='relationship_relationship'";
+
+function playlistRowid(db: Database.Database, playlistUuid: string): number | undefined {
+  const r = db.prepare("SELECT rowid FROM database2 WHERE collection = 'mediaItemPlaylists' AND key = ?").get(playlistUuid) as { rowid: number } | undefined;
+  return r?.rowid;
+}
+
+function mediaItemRowid(db: Database.Database, mediaId: string): number | undefined {
+  const r = db.prepare("SELECT rowid FROM database2 WHERE collection = 'mediaItems' AND key = ?").get(mediaId) as { rowid: number } | undefined;
+  return r?.rowid;
+}
+
+/** Legt die drei Edges eines Playlist-Eintrags an (nur fehlende). Gibt die Zahl neuer Edges zurück. */
+function ensureItemEdges(db: Database.Database, itemRowid: number, playlistRow: number, mediaRow: number): number {
+  const exists = db.prepare("SELECT 1 FROM relationship_relationship WHERE name = ? AND src = ? AND dst = ?");
+  const insert = db.prepare("INSERT INTO relationship_relationship (name, src, dst, rules, manual) VALUES (?, ?, ?, ?, 0)");
+  let created = 0;
+  const want: Array<[string, number, number, number]> = [
+    ["mediaItemPlaylistItemMediaItem", itemRowid, mediaRow, 4],
+    ["mediaItemPlaylistItemPlaylist", itemRowid, playlistRow, 4],
+    ["mediaItemPlaylistItem", playlistRow, itemRowid, 2],
+  ];
+  for (const [name, src, dst, rules] of want) {
+    // dst als BigInt binden: Spalte hat BLOB-Affinität, djay erwartet INTEGER
+    if (!exists.get(name, BigInt(src), BigInt(dst))) {
+      insert.run(name, BigInt(src), BigInt(dst), rules);
+      created += 1;
+    }
+  }
+  return created;
+}
+
+function deleteItemEdges(db: Database.Database, itemRowid: number): void {
+  db.prepare("DELETE FROM relationship_relationship WHERE src = ? OR dst = ?").run(BigInt(itemRowid), BigInt(itemRowid));
+}
+
+/** Hat der Track einen nativen djay-Eintrag (mediaItems)? Nur dann kann er sauber in eine Playlist. */
+export function hasNativeMediaItem(dbPath: string, mediaId: string): boolean {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    return mediaItemRowid(db, mediaId) !== undefined;
+  } finally {
+    db.close();
+  }
+}
+
+export interface RepairReport {
+  playlists: Array<{ uuid: string; name: string; items: number; edgesCreated: number; repairedItems: number; withoutMediaItem: Array<{ id: string; title: string }> }>;
+}
+
+/** Berechnet (dryRun) oder legt fehlende Relationship-Edges für Playlist-Einträge an. Rein additiv. */
+export function repairPlaylistRelationships(dbPath: string, opts: { playlistUuid?: string; dryRun: boolean }): RepairReport {
+  const db = new Database(dbPath, opts.dryRun ? { readonly: true } : undefined);
+  try {
+    if (!db.prepare(HAS_RELATIONSHIPS_SQL).get()) throw new Error("Tabelle relationship_relationship fehlt, Datenbankformat unbekannt.");
+    const lists = db
+      .prepare("SELECT rowid, key, data FROM database2 WHERE collection = 'mediaItemPlaylists'")
+      .all() as Array<{ rowid: number; key: string; data: Buffer }>;
+    const report: RepairReport = { playlists: [] };
+
+    const run = () => {
+      for (const pl of lists) {
+        if (!UUID_REGEX.test(pl.key) || pl.key === "mediaItemPlaylist-root") continue;
+        if (opts.playlistUuid && pl.key !== opts.playlistUuid) continue;
+        const values = extractStrings(pl.data);
+        const nameIdx = values.indexOf("name");
+        const items = parsePlaylistItemRows(db, pl.key);
+        if (items.length === 0) continue;
+        const entry = { uuid: pl.key, name: nameIdx > 0 ? values[nameIdx - 1] : pl.key, items: items.length, edgesCreated: 0, repairedItems: 0, withoutMediaItem: [] as Array<{ id: string; title: string }> };
+        const hasEdge = db.prepare("SELECT 1 FROM relationship_relationship WHERE name = 'mediaItemPlaylistItemMediaItem' AND src = ?");
+        for (const item of items) {
+          const mediaRow = mediaItemRowid(db, item.mediaId);
+          if (mediaRow === undefined) {
+            const t = db.prepare("SELECT data FROM database2 WHERE collection = 'mediaItemTitleIDs' AND key = ?").get(item.mediaId) as { data: Buffer } | undefined;
+            entry.withoutMediaItem.push({ id: item.mediaId, title: t ? parseTitleMeta(t.data).title : item.mediaId });
+            continue;
+          }
+          const missing = !hasEdge.get(BigInt(item.rowid));
+          if (opts.dryRun) {
+            if (missing) { entry.repairedItems += 1; entry.edgesCreated += 3; }
+          } else {
+            const n = ensureItemEdges(db, item.rowid, pl.rowid, mediaRow);
+            if (n > 0) { entry.repairedItems += 1; entry.edgesCreated += n; }
+          }
+        }
+        report.playlists.push(entry);
+      }
+    };
+    if (opts.dryRun) run();
+    else db.transaction(run)();
+    return report;
+  } finally {
+    db.close();
+  }
+}
+
 interface MembershipPlan {
   orderedRows: PlaylistItemRow[];
   removedRows: PlaylistItemRow[];
   createdRows: Array<{ key: string; mediaId: string; data: Buffer }>;
 }
 
-function buildMembershipPlan(items: PlaylistItemRow[], desiredTrackIds: string[]): MembershipPlan {
+/** Vorlage für leere Playlists: irgendein Playlist-Item aus einer anderen Playlist (mit deren playlistUUID). */
+interface ForeignTemplate {
+  row: PlaylistItemRow;
+  playlistUuid: string;
+}
+
+function findForeignTemplate(db: Database.Database, targetPlaylistUuid: string): ForeignTemplate | undefined {
+  const rows = db
+    .prepare("SELECT rowid, key, data FROM database2 WHERE collection = 'mediaItemPlaylistItems'")
+    .all() as Array<{ rowid: number; key: string; data: Buffer }>;
+  for (const row of rows) {
+    const values = extractStrings(row.data);
+    const pi = values.indexOf("playlistUUID");
+    const mi = values.indexOf("mediaItemUUID");
+    if (pi <= 0 || mi <= 0) continue;
+    const playlistUuid = values[pi - 1];
+    const mediaId = values[mi - 1];
+    if (!playlistUuid || !mediaId || playlistUuid === targetPlaylistUuid) continue;
+    if (playlistUuid.length !== targetPlaylistUuid.length) continue;
+    return { row: { rowid: row.rowid, key: row.key, mediaId, data: row.data }, playlistUuid };
+  }
+  return undefined;
+}
+
+function buildMembershipPlan(
+  items: PlaylistItemRow[],
+  desiredTrackIds: string[],
+  fallback?: { template: ForeignTemplate; targetPlaylistUuid: string }
+): MembershipPlan {
   const rowsByTrack = new Map<string, PlaylistItemRow[]>();
   for (const item of items) {
     const list = rowsByTrack.get(item.mediaId) ?? [];
@@ -246,7 +378,7 @@ function buildMembershipPlan(items: PlaylistItemRow[], desiredTrackIds: string[]
   const orderedRows: PlaylistItemRow[] = [];
   const createdRows: Array<{ key: string; mediaId: string; data: Buffer }> = [];
 
-  const template = items[0];
+  const template = items[0] ?? fallback?.template.row;
   if (!template && desiredTrackIds.length > 0) {
     throw new Error("Playlist is empty and no template row is available to create playlist membership blobs.");
   }
@@ -262,7 +394,11 @@ function buildMembershipPlan(items: PlaylistItemRow[], desiredTrackIds: string[]
     }
 
     const newKey = generateItemKeyLike(template.key);
-    const blob = createPlaylistItemBlob(template.data, template.key, template.mediaId, newKey, trackId);
+    let blob = createPlaylistItemBlob(template.data, template.key, template.mediaId, newKey, trackId);
+    if (!items[0] && fallback) {
+      // Vorlage stammt aus einer anderen Playlist: deren UUID gegen die Ziel-UUID tauschen (gleiche Länge)
+      blob = replaceAsciiAll(blob, fallback.template.playlistUuid, fallback.targetPlaylistUuid);
+    }
     createdRows.push({ key: newKey, mediaId: trackId, data: blob });
     orderedRows.push({ rowid: -1, key: newKey, mediaId: trackId, data: blob });
   }
@@ -367,11 +503,46 @@ function parseTrackMeta(db: Database.Database, mediaId: string): Track {
   };
 }
 
+/** Reihenfolge, wie djay sie anzeigt: View-Pages (verkettet über prevPageKey), Rowids little-endian. */
+function orderedMediaIds(db: Database.Database, playlistUuid: string): string[] {
+  const items = parsePlaylistItemRows(db, playlistUuid);
+  const byRowid = new Map(items.map((i) => [i.rowid, i.mediaId] as const));
+
+  const pages = db
+    .prepare("SELECT pageKey, prevPageKey, data FROM view_mediaItemPlaylistView_page WHERE [group] = ?")
+    .all(playlistUuid) as Array<{ pageKey: string; prevPageKey: string | null; data: Buffer }>;
+
+  const byPrev = new Map<string | null, (typeof pages)[number]>();
+  for (const p of pages) byPrev.set(p.prevPageKey ?? null, p);
+
+  const ordered: string[] = [];
+  const seen = new Set<number>();
+  let page = byPrev.get(null);
+  let guard = 0;
+  while (page && guard++ < pages.length + 1) {
+    for (let off = 0; off + 8 <= page.data.length; off += 8) {
+      const rowid = Number(page.data.readBigInt64LE(off));
+      const id = byRowid.get(rowid);
+      if (id !== undefined && !seen.has(rowid)) {
+        ordered.push(id);
+        seen.add(rowid);
+      }
+    }
+    page = byPrev.get(page.pageKey);
+  }
+
+  // Zeilen ohne View-Eintrag (sollte nicht vorkommen) hinten anhängen
+  for (const item of items) {
+    if (!seen.has(item.rowid)) ordered.push(item.mediaId);
+  }
+  return ordered;
+}
+
 export function exportPlaylistFromDjay(dbPath: string, playlistUuid: string): Track[] {
   const db = new Database(dbPath, { readonly: true });
 
   try {
-    const mediaIds = parsePlaylistItems(db, playlistUuid);
+    const mediaIds = orderedMediaIds(db, playlistUuid);
     return mediaIds.map((id) => parseTrackMeta(db, id));
   } finally {
     db.close();
@@ -410,10 +581,21 @@ export function applyFullPlaylistToDjay(
   try {
     const tx = db.transaction(() => {
       const playlistItems = parsePlaylistItemRows(db, playlistUuid);
-      const plan = buildMembershipPlan(playlistItems, orderedTrackIds);
+      let fallback: { template: ForeignTemplate; targetPlaylistUuid: string } | undefined;
+      if (playlistItems.length === 0 && orderedTrackIds.length > 0) {
+        const exists = db
+          .prepare("SELECT 1 FROM database2 WHERE collection = 'mediaItemPlaylists' AND key = ?")
+          .get(playlistUuid);
+        if (!exists) throw new Error("Ziel-Playlist existiert in djay nicht. Bitte zuerst in djay anlegen (leer).");
+        const template = findForeignTemplate(db, playlistUuid);
+        if (template) fallback = { template, targetPlaylistUuid: playlistUuid };
+      }
+      const plan = buildMembershipPlan(playlistItems, orderedTrackIds, fallback);
 
       const deleteRowStmt = db.prepare("DELETE FROM database2 WHERE rowid = ? AND collection = 'mediaItemPlaylistItems'");
+      const hasRel = Boolean(db.prepare(HAS_RELATIONSHIPS_SQL).get());
       for (const row of plan.removedRows) {
+        if (hasRel) deleteItemEdges(db, row.rowid);
         deleteRowStmt.run(row.rowid);
       }
 
@@ -428,6 +610,23 @@ export function applyFullPlaylistToDjay(
           throw new Error(`Internal error: could not map newly created row for key ${created.key}`);
         }
         target.rowid = rowid;
+      }
+
+      // Relationship-Edges für alle Einträge der Playlist (neue und bisher unverknüpfte), sonst zeigt djay keinen Text
+      if (hasRel) {
+        const plRow = playlistRowid(db, playlistUuid);
+        if (plRow !== undefined) {
+          for (const r of plan.orderedRows) {
+            const mediaRow = mediaItemRowid(db, r.mediaId);
+            if (mediaRow === undefined) {
+              if (plan.createdRows.some((c) => c.key === r.key)) {
+                throw new Error(`Track ${r.mediaId} hat keinen nativen djay-Eintrag (mediaItems). Erst in djay einmal zur Playlist hinzufügen oder laden.`);
+              }
+              continue;
+            }
+            ensureItemEdges(db, r.rowid, plRow, mediaRow);
+          }
+        }
       }
 
       const orderedRowids = plan.orderedRows.map((r) => r.rowid);
@@ -446,6 +645,106 @@ export function applyFullPlaylistToDjay(
     });
 
     return tx();
+  } finally {
+    db.close();
+  }
+}
+
+export interface LibraryHit extends Track {}
+
+/** Sucht Tracks in der djay-Library (Titel/Artist, case-insensitive, alle Suchwörter müssen passen). */
+export function searchDjayLibrary(dbPath: string, query: string, limit = 20): LibraryHit[] {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [];
+    const rows = db
+      .prepare("SELECT key, data FROM database2 WHERE collection = 'mediaItemTitleIDs'")
+      .all() as Array<{ key: string; data: Buffer }>;
+    const hits: LibraryHit[] = [];
+    for (const row of rows) {
+      const meta = parseTitleMeta(row.data);
+      const hay = `${meta.title} ${meta.artist ?? ""}`.toLowerCase();
+      if (words.every((w) => hay.includes(w))) {
+        hits.push(parseTrackMeta(db, row.key));
+        if (hits.length >= limit) break;
+      }
+    }
+    return hits;
+  } finally {
+    db.close();
+  }
+}
+
+export interface LibraryTrack extends LibraryHit {
+  /** Wie oft der Track in djay-Sessions aufgelegt wurde. */
+  playedCount: number;
+  /** Liegt in mindestens einer djay-Playlist. */
+  inPlaylist: boolean;
+}
+
+/** Media-IDs aus der Spielhistorie (Tracks, die wirklich aufgelegt wurden) mit Anzahl. */
+function playedCounts(db: Database.Database): Map<string, number> {
+  const counts = new Map<string, number>();
+  const rows = db
+    .prepare("SELECT data FROM database2 WHERE collection = 'historySessionItems'")
+    .all() as Array<{ data: Buffer }>;
+  for (const row of rows) {
+    const values = extractStrings(row.data);
+    const ti = values.indexOf("title");
+    const id = ti >= 2 ? values[ti - 2] : undefined;
+    if (id && /^[0-9a-f]{32}$/i.test(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function playlistMediaIds(db: Database.Database): Set<string> {
+  const ids = new Set<string>();
+  const rows = db
+    .prepare("SELECT data FROM database2 WHERE collection = 'mediaItemPlaylistItems'")
+    .all() as Array<{ data: Buffer }>;
+  for (const row of rows) {
+    const values = extractStrings(row.data);
+    const mi = values.indexOf("mediaItemUUID");
+    if (mi > 0 && values[mi - 1]) ids.add(values[mi - 1]);
+  }
+  return ids;
+}
+
+/** Alle analysierten Tracks (BPM + Key) der djay-Library, optional nach BPM-Fenster gefiltert, mit Nutzungssignalen. */
+export function listLibraryTracks(
+  dbPath: string,
+  opts: { minBpm?: number; maxBpm?: number } = {}
+): { tracks: LibraryTrack[]; unanalyzed: number } {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    const rows = db
+      .prepare("SELECT key FROM database2 WHERE collection = 'mediaItemTitleIDs'")
+      .all() as Array<{ key: string }>;
+    const played = playedCounts(db);
+    const inLists = playlistMediaIds(db);
+    const tracks: LibraryTrack[] = [];
+    let unanalyzed = 0;
+    for (const row of rows) {
+      const t = parseTrackMeta(db, row.key);
+      if (!t.bpm || !t.camelot) { unanalyzed += 1; continue; }
+      if (opts.minBpm !== undefined && t.bpm < opts.minBpm) continue;
+      if (opts.maxBpm !== undefined && t.bpm > opts.maxBpm) continue;
+      tracks.push({ ...t, playedCount: played.get(row.key) ?? 0, inPlaylist: inLists.has(row.key) });
+    }
+    return { tracks, unanalyzed };
+  } finally {
+    db.close();
+  }
+}
+
+export function getLibraryTrack(dbPath: string, mediaId: string): Track | undefined {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    const row = db
+      .prepare("SELECT 1 FROM database2 WHERE collection = 'mediaItemTitleIDs' AND key = ?")
+      .get(mediaId);
+    return row ? parseTrackMeta(db, mediaId) : undefined;
   } finally {
     db.close();
   }
