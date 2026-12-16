@@ -36,3 +36,38 @@ describe("optimizePlaylistOrder", () => {
     expect(result.playlist[result.playlist.length - 1].id).toBe("bridge-end");
   });
 });
+
+import { effectiveBpmDistance, smoothnessPenalty, transitionScore, optimizeGlobalOrder, findBestInsertionIndex } from "../src/sorter.js";
+
+const mk = (id: string, bpm: number, camelot?: string): Track => ({ id, title: id, bpm, camelot });
+
+describe("Scoring v2", () => {
+  it("erkennt Halftime/Doubletime als gültigen Übergang", () => {
+    expect(effectiveBpmDistance(170, 85)).toBeLessThan(effectiveBpmDistance(170, 120));
+    expect(transitionScore(mk("a", 174, "8A"), mk("b", 87, "8A"))).toBeLessThan(3);
+  });
+  it("behandelt fehlenden Key neutral statt als Clash", () => {
+    const unknown = transitionScore(mk("a", 128, "8A"), mk("b", 128));
+    const clash = transitionScore(mk("a", 128, "8A"), mk("b", 128, "2B"));
+    expect(unknown).toBeLessThan(clash);
+    expect(unknown).toBeGreaterThan(0);
+  });
+  it("bestraft Tempo-Zickzack, nicht gleichmäßige Rampen", () => {
+    expect(smoothnessPenalty(mk("a", 120, "8A"), mk("b", 124, "8A"), mk("c", 128, "8A"))).toBe(0);
+    expect(smoothnessPenalty(mk("a", 120, "8A"), mk("b", 128, "8A"), mk("c", 121, "8A"))).toBeGreaterThan(1);
+  });
+  it("ordnet bei gleichem Key nach Tempo-Rampe statt Zickzack", () => {
+    const tracks = [124, 130, 126, 128, 132, 125, 129].map((b, i) => mk(`t${i}`, b, "8A"));
+    const r = optimizeGlobalOrder(tracks, { lockFirst: true, lockLast: true });
+    expect(r.after.totalPenalty).toBeLessThan(r.before.totalPenalty);
+  });
+  it("ist deterministisch", () => {
+    const tracks = ["8A", "2B", "9A", "3B", "8B", "1A", "9B", "2A"].map((k, i) => mk(`t${i}`, 120 + ((i * 7) % 12), k));
+    const ids = (x: Track[]) => x.map((t) => t.id).join();
+    expect(ids(optimizeGlobalOrder(tracks).playlist)).toBe(ids(optimizeGlobalOrder(tracks).playlist));
+  });
+  it("fügt an der global besten Stelle ein", () => {
+    const list = [mk("a", 124, "8A"), mk("b", 126, "9A"), mk("c", 128, "10A")];
+    expect(findBestInsertionIndex(list, mk("x", 127, "9A"))).toBe(2);
+  });
+});

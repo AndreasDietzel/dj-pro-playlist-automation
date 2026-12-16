@@ -4,7 +4,6 @@ export interface Track {
   artist?: string;
   bpm: number;
   camelot?: string;
-  energy?: number;
   locked?: boolean;
   bridgeStart?: boolean;
   bridgeEnd?: boolean;

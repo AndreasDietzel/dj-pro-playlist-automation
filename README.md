@@ -1,97 +1,64 @@
-# DJPro Setlist Automator
-
-[![Build](https://img.shields.io/badge/build-passing-00b894)](https://github.com/AndreasDietzel/dj-pro-playlist-automation)
-[![Tests](https://img.shields.io/badge/tests-7%20passing-0984e3)](https://github.com/AndreasDietzel/dj-pro-playlist-automation)
-[![Security](https://img.shields.io/badge/privacy-check%20enabled-6c5ce7)](SECURITY.md)
-[![License](https://img.shields.io/badge/license-ISC-f39c12)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D18-2d3436)](https://nodejs.org/)
-[![Unofficial](https://img.shields.io/badge/unofficial-not%20affiliated%20with%20Algoriddim-e17055)](https://www.algoriddim.com/)
-
-> **Disclaimer:** This project is not affiliated with, endorsed by, or associated with Algoriddim GmbH. "djay Pro" is a registered trademark of Algoriddim GmbH. This is an independent, unofficial third-party tool.
+# DJPro Set Companion (MCP)
 
 ```text
-    ____      ______                _____      __  ___      __
-   / __ \    / / __ \_________     / ___/___  / /_/ (_)____/ /_
-  / / / /_  / / /_/ / ___/ __ \    \__ \/ _ \/ __/ / / ___/ __/
- / /_/ / /_/ / ____/ /  / /_/ /   ___/ /  __/ /_/ / (__  ) /_
-/_____/\____/_/   /_/   \____/   /____/\___/\__/_/_/____/\__/
-
-    ___         __                        __
-   /   | __  __/ /_____  ____ ___  ____ _/ /_____  _____
-  / /| |/ / / / __/ __ \/ __ `__ \/ __ `/ __/ __ \/ ___/
- / ___ / /_/ / /_/ /_/ / / / / / / /_/ / /_/ /_/ / /
-/_/  |_\__,_/\__/\____/_/ /_/ /_/\__,_/\__/\____/_/
+    ____      ______                 ______
+   / __ \    / / __ \_________      / ____/___  ____ ___  ____  ____ _____  (_)___  ____
+  / / / /_  / / /_/ / ___/ __ \    / /   / __ \/ __ `__ \/ __ \/ __ `/ __ \/ / __ \/ __ \
+ / /_/ / /_/ / ____/ /  / /_/ /   / /___/ /_/ / / / / / / /_/ / /_/ / / / / / /_/ / / / /
+/_____/\____/_/   /_/   \____/    \____/\____/_/ /_/ /_/ .___/\__,_/_/ /_/_/\____/_/ /_/
+                                                      /_/
 ```
 
-Drag-and-Drop Setlist-Editor und BPM/Key-Sortierer für djay Pro — mit lokalem Web-Frontend, automatischer Backup-Rotation und sicherem DB-Schreibschutz.
+> Unofficial. Nicht mit Algoriddim verbunden. „djay Pro" ist eine Marke der Algoriddim GmbH. Kein Algoriddim-Code enthalten; Zugriff nur auf die lokale `MediaLibrary.db` des Nutzers (Interoperabilität, § 69e UrhG).
 
-## Schnellnavigation
+MCP-Server für **Claude Desktop**: DJ-Sets im Dialog bauen und verbessern. Claude liest deine djay-Pro-Playlists, findet Songlücken, schlägt Tracks vor (aus deiner Library und dem ganzen Apple-Music-Katalog), merkt sich deinen Geschmack in Obsidian und sortiert die Playlist nach Harmonie (Camelot), BPM und Tempo-Verlauf.
 
-- [Warum dieses Tool?](#warum-dieses-tool)
-- [Quick Start (60 Sekunden)](#quick-start-60-sekunden)
-- [Frontend (neu)](#frontend-neu)
-- [Typische Workflows](#typische-workflows)
-- [CLI](#cli)
-- [ISO25010 Fokus (Kurz)](#iso25010-fokus-kurz)
-- [Rechtliche Hinweise](#rechtliche-hinweise)
+Ersetzt das frühere HTML-Frontend (Git-Historie, Branch `main`).
 
-## Warum dieses Tool?
-
-Dieses Projekt hilft dir, DJ Pro Playlists konsistent und sicher zu pflegen:
-
-- Neue Tracks werden sinnvoll eingepasst statt chaotisch angehaengt
-- Bestehende Reihenfolgen bleiben stabil und nachvollziehbar
-- Mehrere Playlists koennen automatisiert verarbeitet werden
-- Sicherheitsleitplanken verhindern versehentliche Datenleaks
-
-## Highlights
-
-1. Inkrementelles Sortieren (Add/Remove ohne komplettes Neuordnen)
-2. Lokale Optimierung bestehender Reihenfolgen mit Stabilitaetsfokus
-3. Anchor-Schutz (`locked`, `bridgeStart`, `bridgeEnd`)
-4. Exakt 3 rotierende Backups pro Playlist
-5. Restore einzelner Backup-Slots
-6. Auto-Erkennung aller Playlists aus DJ Pro (`list-playlists`)
-7. Sortierung einzelner, mehrerer oder aller Playlists (`auto-sort-playlists`)
-8. Playlist-Selektion per Regex, Min-Track-Filter, Protected-Pattern, Max-Limit
-9. Dry-Run als sicherer Standard fuer Batch-Sortierung
-10. Batch-Report mit Vorher/Nachher-Qualitaetsmetriken und ISO25010-Hinweisen
-11. Kontrollierter Laufzeitmodus mit optionalem `djay` Stop/Start
-12. Security-Guardrails: Pfadvalidierung, Redaction (`$HOME` -> `~`), Sensitive-Key-Checks
-13. Bulk-Export mehrerer Playlists (`db-export-all`)
-
-## Quick Start (60 Sekunden)
-
-```bash
-git clone https://github.com/AndreasDietzel/dj-pro-playlist-automation.git
-cd dj-pro-playlist-automation
-npm install
-npm run build
-npm link
-djpro-auto help
-```
-
-## Frontend (neu)
-
-Wenn du die Playlist-Sortierung ohne CLI verwenden willst:
-
-```bash
-npm install
-npm run frontend
-```
-
-Dann im Browser oeffnen:
+## Arbeitsweise: du fügst hinzu, Claude sortiert
 
 ```text
-http://127.0.0.1:4173
+  Claude                         Du in djay                  Claude
+  ──────                         ──────────                  ──────
+  Lücke finden / Set bauen  ──►  Titel suchen, zur       ──►  get_set prüft, propose_order,
+  Tracknamen vorschlagen         Playlist hinzufügen,         apply_order (Dry-Run, dann live)
+  (Library + Katalog)            Analyse laufen lassen
 ```
 
-Im Frontend kannst du:
+Neue Tracks fügst du in djay selbst zur Playlist hinzu (Suche → zur Playlist). Nur dann legt djay den internen Eintrag samt Verknüpfungen an; von außen geschriebene Zeilen zeigen in djay keinen Text oder denselben Song mehrfach. Claude liefert Tracknamen, prüft mit `get_set` und sortiert danach. `apply_add` und Hinzufügen per `apply_order` sind standardmäßig gesperrt (`allowAdd`). `repair_playlist` ergänzt fehlende Verknüpfungen nach früheren Writes.
 
-- den DJay-DB-Pfad eintragen
-- Playlists laden und auswaehlen
-- per Dry-Run testen
-- bei Bedarf live schreiben (optional mit App Stop/Start)
+## Tools
+
+| Tool | Art | Zweck |
+|---|---|---|
+| `list_playlists` | lesen | alle djay-Playlists |
+| `get_set` | lesen | Tracks mit BPM, Key, ΔBPM, Key-Check; warnt bei Tracks ohne Eintrag oder Analyse |
+| `search_library` | lesen | Track-ID in der djay-Library finden |
+| `analyze_gaps` | lesen | Lücken: harmonie, bpm-sprung, analyse-fehlt, pool-klein; zeigt, welche nach Umsortieren echte Lücken bleiben |
+| `check_set_flow` | lesen | alle Phasen-Playlists und die Übergänge dazwischen, Brücken-Bedarf |
+| `suggest_insert_position` | lesen | beste Stelle für einen Kandidaten |
+| `build_set` | lesen | komplettes Set aus wenigen Seed-Tracks, aufgefüllt aus der Library (Beam-Search entlang BPM-Kurve und Key-Wanderung) |
+| `propose_order` | lesen | global optimierte Reihenfolge (Key, BPM, Tempo-Glättung; erster/letzter Track fix) |
+| `apple_music_catalog_search` | online | ganzer Apple-Music-Katalog: Neuheiten nach Datum/Genre, Link + Vorschau, ohne BPM/Key |
+| `apple_music_fill` / `apple_music_review` | Music.app | Vorschlags-Playlist füllen; nach dem Hören ❤/Dislike auslesen |
+| `memory_read` / `memory_add` / `check_candidate` | Obsidian | Favoriten, Abgelehnt, Backlog |
+| `apply_order` | **schreibt djay** | Reihenfolge schreiben (Entfernen nur mit `allowRemove`, Hinzufügen nur mit `allowAdd`) |
+| `repair_playlist` | **schreibt djay** | fehlende Verknüpfungen ergänzen, additiv |
+| `apply_add` | **schreibt djay** | Sonderfall (`allowAdd`) |
+| `list_backups` / `restore_backup` | **schreibt djay** | 3 Slots pro Playlist |
+
+## Bewertung der Übergänge
+
+Strafpunkte, niedriger ist besser: Key-Distanz im Camelot-Rad (×2) plus BPM-Abstand (0,25 pro BPM, Deckel 8). Halftime/Doubletime (z. B. 85 ↔ 170) zählt als gültiger Übergang, ein fehlender Key ist neutral statt Clash. Zusätzlich bestraft eine Glättung Zickzack im Tempo (hoch-runter-hoch); gleichmäßige Rampen kosten nichts. Die Suche ist deterministisch (Simulated Annealing mit festem Seed plus Or-opt/2-opt).
+
+## Sicherheit
+
+- Dry-Run ist Standard; Live nur mit `confirm: I_UNDERSTAND_MEMBERSHIP_CHANGES`
+- Schreiben nur bei geschlossenem djay: `closeAndReopenApp: true` beendet und startet die App automatisch. Lesen und Dry-Runs gehen bei laufendem djay.
+- Vor jedem Write: Kopie der `MediaLibrary.db` (3 Stück) + Playlist-Backup (3 Slots)
+- Transaktion mit Integritätsprüfung, Rollback bei Fehler
+- Unanalysierte Tracks (BPM/Key fehlen) werden nie eingefügt
+- Die djay-Datenbank ist reverse-engineered. Nach jedem djay-Update zuerst nur lesen und prüfen.
 
 ## Setup
 
@@ -100,226 +67,22 @@ npm install
 npm run build
 ```
 
-## Installation
-
-Lokal als globales CLI installieren:
-
-```bash
-npm link
-```
-
-Danach stehen folgende Kommandos zur Verfuegung:
-
-```bash
-djpro-auto help
-djpro-privacy-check
-```
-
-Deinstallation:
-
-```bash
-npm unlink -g dj-pro-playlist-automation
-```
-
-## Wichtiger Privacy-Hinweis
-
-- Lokale Exporte und Reports koennen persoenliche Metadaten enthalten.
-- `data/`, `reports/`, `exports/` und DB-Dateien sind via `.gitignore` ausgeschlossen.
-- Siehe auch [SECURITY.md](SECURITY.md).
-
-## Rechtliche Hinweise
-
-**Kein Algoriddim-Code enthalten.** Dieses Tool greift ausschliesslich auf die lokale SQLite-Datenbank (`MediaLibrary.db`) zu, die djay Pro auf dem eigenen Rechner des Nutzers erzeugt. Es dekompiliert, disassembliert oder analysiert keinen Anwendungscode von djay Pro.
-
-**Interoperabilitaetsprivileg (§ 69e UrhG).** Der Zugriff auf die Datenbankstruktur zum Zweck der Interoperabilitaet mit eigener Software ist durch § 69e UrhG sowie Art. 6 der EU-Softwarerichtlinie 2009/24/EG gesetzlich erlaubt. Entgegenstehende Vertragsklauseln sind nach § 69g Abs. 2 UrhG nichtig. Der Inhalt der Datenbank (Tracks, Playlists) sind vom Nutzer selbst erzeugte Daten.
-
-**Eigenverantwortung.** Alle Schreiboperationen auf der Datenbank erfolgen auf eigene Gefahr. Vor jeder Live-Aenderung werden automatisch Backups angelegt. Der Nutzer ist fuer die Sicherheit seiner Daten selbst verantwortlich.
-
-**Markenrecht.** „djay Pro" ist eine eingetragene Marke der Algoriddim GmbH, Muenchen. Die Verwendung des Namens im Kontext dieses Tools dient ausschliesslich der sachlichen Beschreibung der Kompatibilitaet und stellt keine Markenverletzung dar.
-
-## Typische Workflows
-
-### 1) Playlists ansehen
-
-```bash
-djpro-auto list-playlists --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db"
-```
-
-### 2) Dry-Run ueber alle relevanten Playlists
-
-```bash
-djpro-auto auto-sort-playlists \
-  --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" \
-  --all true \
-  --playlist-filter "House|DnB" \
-  --dry-run true \
-  --report reports/auto-sort-report.json
-```
-
-### 3) Live-Sortierung mit Sicherheitsnetz
-
-```bash
-djpro-auto auto-sort-playlists \
-  --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" \
-  --playlist-uuids "UUID1,UUID2" \
-  --dry-run false \
-  --stop-app true \
-  --start-app true \
-  --backup-dir data/backups \
-  --report reports/live-sort-report.json
-```
-
-### 4) Vollsync inklusive Add/Remove
-
-```bash
-djpro-auto db-apply-full \
-  --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" \
-  --playlist-uuid <PLAYLIST_UUID> \
-  --playlist data/playlist.json \
-  --confirm-membership-write I_UNDERSTAND_MEMBERSHIP_CHANGES \
-  --stop-app true \
-  --start-app true
-```
-
-## JSON Formate
-
-Playlist-Datei (`playlist.json`):
+Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`):
 
 ```json
-[
-  { "id": "t1", "title": "Track 1", "bpm": 128, "camelot": "8A" }
-]
+"djpro": { "command": "/usr/local/bin/node", "args": ["<repo>/build/mcp-server.js"] }
 ```
 
-Change-Set (`changes.json`):
+Claude Desktop neu starten.
 
-```json
-{
-  "added": [
-    { "id": "t2", "title": "Track 2", "bpm": 129, "camelot": "9A" }
-  ],
-  "removedIds": ["t1"]
-}
-```
+Pfad zu deinem Obsidian-Vault (für das Gedächtnis `04 Bereiche/Musik/DJPro Gedächtnis.md`): Umgebungsvariable `DJPRO_VAULT` setzen oder den Pfad in `data/vault-path.txt` schreiben (lokal, nicht im Git). Weitere optionale Variablen: `DJPRO_DB`, `DJPRO_BACKUP_DIR`, `DJPRO_APP`, `DJPRO_SET_PREFIX` (Namenspräfix der Set-Playlists für `check_set_flow`, Standard `DJSet`, z. B. „DJSet 11 House …").
 
-## CLI
+Der Skill (`skill/djpro-set`) beschreibt den Dialogablauf für Claude.
 
-Alle Kommandos:
-
-```bash
-djpro-auto help
-```
-
-Apply inkrementelle Aenderungen:
-
-```bash
-djpro-auto apply --playlist data/playlist.json --changes data/changes.json --output data/playlist.json --backup-dir data/backups
-```
-
-Playlists automatisch erkennen:
-
-```bash
-djpro-auto list-playlists --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db"
-```
-
-Playlist direkt aus DJ Pro exportieren:
-
-```bash
-djpro-auto db-export --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" --playlist-uuid <PLAYLIST_UUID> --output data/playlist.json
-```
-
-Mehrere oder alle Playlists exportieren:
-
-```bash
-djpro-auto db-export-all --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" --out-dir exports --all true
-```
-
-Laufzeitmodus mit App-Stop/Start:
-
-```bash
-djpro-auto runtime-apply --playlist data/playlist.json --changes data/changes.json --output data/playlist.json --backup-dir data/backups --stop-app true --start-app true
-```
-
-Alle oder ausgewaehlte Playlists automatisch optimieren (Dry-Run default):
-
-```bash
-djpro-auto auto-sort-playlists \
-  --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" \
-  --all true \
-  --playlist-filter "House|DnB" \
-  --protected-playlists "Archive|DoNotTouch" \
-  --min-tracks 8 \
-  --max-playlists 20 \
-  --dry-run true \
-  --report reports/auto-sort-report.json
-```
-
-Live-Batch-Writeback (nicht Dry-Run):
-
-```bash
-djpro-auto auto-sort-playlists \
-  --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" \
-  --playlist-uuids "UUID1,UUID2" \
-  --dry-run false \
-  --stop-app true \
-  --start-app true \
-  --backup-dir data/backups \
-  --report reports/live-sort-report.json
-```
-
-Sortierreihenfolge in DJ Pro zurueckschreiben:
-
-```bash
-djpro-auto db-apply-order --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" --playlist-uuid <PLAYLIST_UUID> --playlist data/playlist.json --stop-app true --start-app true
-```
-
-Vollsync mit Add/Remove-Mitgliedschaften (hoehere Wirkung, starke Schutzabfrage):
-
-```bash
-djpro-auto db-apply-full \
-  --db "$HOME/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db" \
-  --playlist-uuid <PLAYLIST_UUID> \
-  --playlist data/playlist.json \
-  --confirm-membership-write I_UNDERSTAND_MEMBERSHIP_CHANGES \
-  --stop-app true \
-  --start-app true
-```
-
-`db-apply-full` fuehrt einen transaktionalen DB-Write mit Integritaetspruefungen aus.
-Bei Fehlern wird der Vorgang automatisch zurueckgerollt.
-
-Backups anzeigen:
-
-```bash
-djpro-auto list-backups --backup-dir data/backups
-```
-
-Backup wiederherstellen:
-
-```bash
-djpro-auto restore --slot 2 --output data/playlist.json --backup-dir data/backups
-```
-
-## Tests
+## Entwicklung
 
 ```bash
 npm test
 ```
 
-Privacy-Preflight vor GitHub Push:
-
-```bash
-npm run privacy-check
-```
-
-## Projektdokumente
-
-- [SECURITY.md](SECURITY.md)
-- [TESTPLAN.md](TESTPLAN.md)
-
-## ISO25010 Fokus (Kurz)
-
-- Functional suitability: Einzeln/Mehrfach/Alle Playlist-Automation, Filter und Reports.
-- Reliability: DB-Transaktionen, kontrollierter App-Lifecycle, rotierende Backups.
-- Security: Safe defaults, Pfadvalidierung, Redaction, sensible-Key-Pruefung, Git-Leak-Schutz.
-- Maintainability: modulare Architektur (`sorter`, `djay-db`, `security`, `runtime`).
+Engine: `djay-db`, `tsaf`, `sorter`, `setbuilder`, `camelot`, `gaps`, `applemusic`, `vault`, `backup`, `runtime`, `security`. CLI (`cli.ts`) bleibt als Notausgang erhalten.
